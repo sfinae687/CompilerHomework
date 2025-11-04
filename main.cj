@@ -1,4 +1,3 @@
-
 package Cangjie_based_lexer
 
 main(args: Array<String>) {
