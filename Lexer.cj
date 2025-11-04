@@ -1,3 +1,4 @@
+
 package Cangjie_based_lexer
 import std.console.*
 import std.fs.*
