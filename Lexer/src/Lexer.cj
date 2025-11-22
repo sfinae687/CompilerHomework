@@ -15,10 +15,18 @@ public enum token_type {
     | op_mul
     | op_div
     | op_eq
+    | op_neq
     | paren_open
     | paren_close
     | brace_open
     | brace_close
+    | square_open
+    | square_close
+    | angle_open
+    | angle_close
+    | colon
+    | comma
+    | dot
 
     | key_func
     | key_if
@@ -33,9 +41,9 @@ public enum token_type {
 public func toString(tk: token_type) {
     match (tk) {
         case Unrecongnized => "Unrecongnized"
-        case identifier(s) => "identifier(" + s + ")"
-        case number(s) => "number(" + s + ")"
-        case string_lit(s) => "string_lit(" + s + ")"
+        case identifier(s) => "identifier"
+        case number(s) => "number"
+        case string_lit(s) => "string_lit"
         case op_add => "op_add"
         case op_sub => "op_sub"
         case op_mul => "op_mul"
@@ -52,8 +60,16 @@ public func toString(tk: token_type) {
         case key_var => "key_var"
         case key_let => "key_let"
         case key_const => "key_const"
-        case comment(s) => "comment '${s}' "
+        case comment(s) => "comment"
         case op_eq => "op_eq"
+        case square_open => "square_open"
+        case square_close => "square_close"
+        case angle_open => "angle_open"
+        case angle_close => "angle_close"
+        case colon => "colon"
+        case comma => "comma"
+        case op_neq => "op_neq"
+        case dot => "dot"
     }
 }
 
@@ -71,7 +87,8 @@ public struct token {
     }
 
     public func toString() : String {
-        "token(" + toString(ty) + "\t " + line.toString() + "\t " + column.toString() + "\t " + lexeme + ")"
+        let tos = toString(ty)
+        tos + if (tos.size < 8) {"\t\t\t"} else {'\t\t'} + line.toString() + "\t " + column.toString() + "\t " + lexeme
     }
 
 }
@@ -110,10 +127,6 @@ public class Lexer {
                 return false
             }
         }
-        func occ_error() {
-            println("Error on ${lin}:${col}: Unexpected char ${ch}")
-            next_char()
-        }
         func post_token() {
             buffer.reset()
             state = 0
@@ -129,12 +142,20 @@ public class Lexer {
                 case "{" => Some(token_type.brace_open)
                 case "}" => Some(token_type.brace_close)
                 case "=" => Some(token_type.op_eq)
+                case "[" => Some(token_type.square_open)
+                case "]" => Some(token_type.square_close)
+                case "<" => Some(token_type.angle_open)
+                case ">" => Some(token_type.angle_close)
+                case ":" => Some(token_type.colon)
+                case "," => Some(token_type.comma)
+                case "." => Some(token_type.dot)
                 case _ => None
             }
         }
         func check_sym2(str: String) : Option<token_type> {
             match (str) {
                 case "//" => Some(token_type.comment(String()))
+                case "!=" => Some(token_type.op_neq)
                 case _ => None
             }
         }
@@ -171,7 +192,8 @@ public class Lexer {
             tokens.add(token(token_type.number(buffer.toString()), lin, col - buffer.size, buffer.toString()))
         }
         func expect_string() {
-            while (next_char() && ch != r"\"") {
+            let open = ch
+            while (next_char() && ch != open) {
                 buffer.append(ch);
             }
             next_char()
@@ -190,7 +212,7 @@ public class Lexer {
                         tokens.add(token(t, lin, col-1, Rune(buffer.toString()[0]).toString()))
                         ()
                     } else {
-                        occ_error()
+                        tokens.add(token(token_type.Unrecongnized, lin, col-1, Rune(buffer.toString()[0]).toString()))
                         ()
                     }
                 case Some(t) =>
@@ -214,7 +236,7 @@ public class Lexer {
         }
         while (! is_finish) {
             match (ch) {
-                case '\"' => 
+                case '\"' | '\'' => 
                     expect_string()
                 case ch where ch.isWhiteSpace() =>
                     next_char()
