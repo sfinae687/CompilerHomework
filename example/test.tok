@@ -1,0 +1,19 @@
+token_type		lin	col	 lexeme
+comment			1	 1	 // NikoNikoNi
+identifier		2	 1	 main
+paren_open		2	 5	 (
+paren_close		2	 6	 )
+brace_open		2	 8	 {
+identifier		3	 5	 let
+identifier		3	 9	 name
+op_eq			3	 14	 =
+string_lit		3	 16	 "Wang Jinyang"
+identifier		4	 5	 let
+identifier		4	 9	 id
+op_eq			4	 12	 =
+number			4	 14	 2220232097
+identifier		5	 5	 println
+paren_open		5	 12	 (
+string_lit		5	 13	 "Hello ${name} ${id}"
+paren_close		5	 34	 )
+brace_close		6	 0	 }

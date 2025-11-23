@@ -1,0 +1,35 @@
+token_type		lin	col	 lexeme
+comment			1	 1	 // NikoNikoNi
+identifier		2	 1	 main
+paren_open		2	 5	 (
+paren_close		2	 6	 )
+brace_open		2	 8	 {
+identifier		3	 5	 let
+identifier		3	 9	 name
+op_eq			3	 14	 =
+string_lit		3	 16	 "Wang Jinyang"
+identifier		4	 5	 var
+identifier		4	 9	 id
+key_if			5	 5	 if
+paren_open		5	 8	 (
+identifier		5	 9	 name
+op_eq			5	 14	 =
+op_eq			5	 15	 =
+string_lit		5	 17	 "Wang Jinyang"
+paren_close		5	 31	 )
+brace_open		5	 33	 {
+identifier		6	 9	 id
+op_eq			6	 12	 =
+number			6	 14	 2220232097
+brace_close		7	 5	 }
+identifier		7	 7	 else
+brace_open		7	 12	 {
+identifier		8	 9	 id
+op_eq			8	 12	 =
+number			8	 14	 0
+brace_close		9	 5	 }
+identifier		10	 5	 println
+paren_open		10	 12	 (
+string_lit		10	 13	 "Hello ${name} ${id}"
+paren_close		10	 34	 )
+brace_close		11	 0	 }
