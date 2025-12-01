@@ -1,0 +1,17 @@
+function {main}
+	
+	begin body
+		var {name} =
+			Wang Jinyang
+		var {some} =
+			114
+		var {id} =
+			2220232097
+		BEGIN call {println}
+			begin argument
+				Hello ${name} ${id}
+			end argument
+
+		END call
+	end body
+end function

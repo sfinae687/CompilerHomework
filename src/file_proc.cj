@@ -1,0 +1,90 @@
+package CompilerMain
+
+import std.fs.*
+import std.io.*
+import std.env.*
+import Lexer.*
+import Parser.*
+import ir_structure.*
+
+func file_data(p: Path) : String {
+    let f = File(p, Read)
+    var s = StringBuilder()
+    for (d in readToEnd(f)) {
+        s.append(Rune(d))
+    }
+    return s.toString()
+}
+
+func change_ext(fp: Path, e: String) : Path {
+    let pp = fp.parent
+    let out_name = fp.fileNameWithoutExtension + e
+    pp.join(out_name)
+}
+
+func check_tok_error(tok: Array<token>) : Bool {
+    var any_unr = false
+    let un_rec = tok.iterator().filter({
+        t => if (let Unrecongnized <- t.ty) {true} else {false}
+    })
+    for (ur in un_rec) {
+        any_unr = true
+        println("Unrecongnized token at ${ur.line}:${ur.column}: '${ur.lexeme}'")
+    }
+    return ! any_unr
+}
+
+func lex_file(fp: Path) {
+
+    let out_path = change_ext(fp, ".tok")
+    println("Lexing file: ${fp.toString()}")
+    println("Token Output Path: ${out_path.toString()}")
+
+    let str = file_data(fp)
+    let lx = Lexer(fp.toString())
+    let out_file = File(out_path, Write)
+    let out_stm = StringWriter(out_file)
+
+    let ans = lx.tokenize(str.iterator().map({u => Rune(u)}))
+    
+
+    if (check_tok_error(ans.toArray())) {
+        println("There is ${ans.size} token")
+        println("token_type\t\tlin\tcol\t lexeme")
+        out_stm.writeln("token_type\t\tlin\tcol\t lexeme")
+        for (tk in ans) {
+            println(tk.toString())
+            out_stm.writeln(tk.toString())
+        }
+        out_stm.flush()
+        out_file.close()
+    } else {
+        println("Lexing failed due to unrecongnized tokens.")
+    }
+}
+
+func parse_file(fp: Path) {
+    let out_path = change_ext(fp, ".ast")
+    let str = file_data(fp)
+
+    println("Parsing file: ${fp}")
+    println("Output file : ${out_path}")
+    
+    let lexer = Lexer(fp.toString())
+    let tks = lexer.tokenize(str.iterator().map({u => Rune(u)})).toArray()
+    
+    if (! check_tok_error(tks)) {
+        return 
+    }
+
+    let parser = Parser(tks)
+    let ast = parser.expect_stmt_list()
+    let out_file = File(out_path, Write)
+    if (let Some(v) <- ast) {
+        dump_ast(v, getStdOut())
+        dump_ast(v, out_file)
+        out_file.close()
+    } else {
+        println("Some error occurs! Parse finished.")
+    }
+}

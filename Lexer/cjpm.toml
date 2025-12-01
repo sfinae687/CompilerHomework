@@ -12,3 +12,4 @@
   package-configuration = {}
 
 [dependencies]
+  ir_structure = { path="../ir" }
