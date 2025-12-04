@@ -16,12 +16,12 @@ function {main}
 			END
 		var {v6} =
 			BEGIN Div
-				BEGIN Add
-					REF{v3}
-					BEGIN Mul
+				BEGIN Mul
+					BEGIN Add
+						REF{v3}
 						REF{v4}
-						2
 					END
+					2
 				END
 				100
 			END

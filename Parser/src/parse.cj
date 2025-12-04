@@ -198,11 +198,16 @@ public class Parser {
     // 表达式解析
 
     public func expect_expr() : ?ExprStmt {
-        let sp = Spce(tk())
-        basic_binary_expr(expect_logic, {ty => match(ty) {
-            case op_eq => Assign
-            case _ => None
-        }})
+        expect_binray_experssion_fn(binary_experssion_layers.size - 1)()
+    }
+
+    public func expect_binray_experssion_fn(idx: Int) : ()->?ExprStmt {
+        let chd_fn = if (idx == 0) {
+            expect_factor
+        } else {
+            expect_binray_experssion_fn(idx - 1)
+        }
+        {=>basic_binary_expr(chd_fn, binary_experssion_map(idx))}
     }
 
     public func basic_binary_expr(chd: ()->?ExprStmt, get_op: (token_type) -> ?BinaryOpType) : ?ExprStmt {
@@ -233,32 +238,6 @@ public class Parser {
             lhs = Binary(BinaryExpr(opt, lhs, rhs, sp))
         }
         lhs
-    }
-    public func expect_logic() : ?ExprStmt {
-        basic_binary_expr(expect_additive, {ty => match(ty) {
-            case op_leq => LogicEq
-            case _ => None
-        }})
-    }
-    public func expect_additive() : ?ExprStmt {
-        basic_binary_expr(expect_term, {ty => match (ty) {
-            case op_add => Add
-            case op_sub => Sub
-            case _ => None
-        }})
-    }
-    func expect_term() : ?ExprStmt {
-        basic_binary_expr(expect_factor, { ty => match (ty) {
-            case op_mul =>
-                Mul
-            case op_div =>
-                Div
-            // TODO: 取模相关的实现
-            // case op_mod =>
-            //     Mod
-            case _ =>
-                None
-        }})
     }
     func expect_factor() : ?ExprStmt {
         let sp = Spce(tk())
