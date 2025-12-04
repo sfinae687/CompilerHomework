@@ -1,0 +1,77 @@
+function {main}
+	
+	begin body
+		var {v1} =
+			Hello
+		var {v2} =
+			Bye
+		var {v3} =
+			00
+		var {v4} =
+			11
+		var {v5} =
+			BEGIN Add
+				REF{v3}
+				REF{v4}
+			END
+		var {v6} =
+			BEGIN Div
+				BEGIN Add
+					REF{v3}
+					BEGIN Mul
+						REF{v4}
+						2
+					END
+				END
+				100
+			END
+		var {v7} =
+			BEGIN Mul
+				BEGIN Add
+					REF{v1}
+					REF{v3}
+				END
+				REF{v3}
+			END
+		var {v8} =
+			BEGIN IF
+				BEGIN LogicEq
+					BEGIN Add
+						REF{v1}
+						REF{v2}
+					END
+					HelloBye
+				END
+				begin body
+					YES
+				end body
+			BEGIN ELSE
+				NO
+			END ELSE
+			END IF
+		BEGIN call {print}
+			begin argument
+				hello
+			end argument
+
+			begin argument
+				BEGIN Add
+					REF{v1}
+					REF{v2}
+				END
+			end argument
+
+			begin argument
+				REF{v6}
+			end argument
+
+			begin argument
+				BEGIN Mul
+					REF{v6}
+					100
+				END
+			end argument
+
+		END call
+	end body
+end function

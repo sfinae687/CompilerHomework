@@ -71,7 +71,7 @@ public class Parser {
         }
 
 
-        return Some(StmtBlock(body, sp))
+        return StmtBlock(body, sp)
     }
 
     public func expect_stmt_list() : ?ArrayList<Stmt> {
