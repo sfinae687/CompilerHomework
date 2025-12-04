@@ -80,7 +80,8 @@ func do_dump_ast(e: ExprStmt, f: ast_format_context) : Unit {
         case While(v) => do_dump_ast(v, f)
         case Ref(v) => do_dump_ast(v, f)
         case Call(v) => do_dump_ast(v, f)
-        case Literal(v) => do_dump_ast(v, f)
+        case NumberLiteral(v) => do_dump_ast(v, f)
+        case StringLiteral(v) => do_dump_ast(v, f)
     }
 }
 func do_dump_ast(e: BinaryExpr, f: ast_format_context) {
@@ -162,6 +163,9 @@ func do_dump_ast(e: WhileExpr, f: ast_format_context) {
 
     f.output("END WHILE")
 }
-func do_dump_ast(e: LiteralExpr, f: ast_format_context) {
-    f.output("${e.val}")
+func do_dump_ast(e: NumberLiteralExpr, f: ast_format_context) {
+    f.output("${e.num_str}")
+}
+func do_dump_ast(e: StringLiteralExpr, f: ast_format_context) {
+    f.output("STR `${e.val}`")
 }

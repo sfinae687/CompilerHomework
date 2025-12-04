@@ -239,16 +239,17 @@ public class Parser {
         }
         lhs
     }
+
     func expect_factor() : ?ExprStmt {
         let sp = Spce(tk())
         match (tk().ty) {
             // 字面量
             case number(v) =>
                 advance()
-                return Literal(LiteralExpr(v, sp))
+                return NumberLiteral(NumberLiteralExpr(v, sp))
             case string_lit(v) =>
                 advance()
-                return Literal(LiteralExpr(v, sp))
+                return StringLiteral(StringLiteralExpr(v, sp))
 
             case identifier(v) =>
                 advance()
@@ -277,16 +278,18 @@ public class Parser {
                 }
             
             // 一元表达式
+            
             case paren_open =>
                 advance()
                 let rt = expect_expr()
                 if (let paren_close <- tk().ty) {
                     advance()
                 } else {
-                    assert_fail("expect '('")
+                    assert_fail("expect ')'")
                     return None
                 }
                 rt
+            
             case op_add =>
                 advance()
                 expect_expr().map({chd => Unary(UnaryExpr(Postive, chd, sp))})
@@ -296,6 +299,8 @@ public class Parser {
                 expect_expr().map({chd => Unary(UnaryExpr(Negative, chd, sp))})
 
             // 控制流表达式
+
+            // IF表达式
             case key_if =>
                 advance()
                 if (let paren_open <- tk().ty) {
@@ -331,6 +336,7 @@ public class Parser {
                 }
                 return If(IfExpr(cond, body, else_stmt, sp))
 
+            // FOR表达式
             case key_for =>
                 advance()
                 if (let paren_open <- tk().ty) {

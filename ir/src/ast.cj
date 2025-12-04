@@ -1,8 +1,7 @@
 package ir_structure
 
 import std.collection.*
-import std.env.*
-import std.io.*
+import std.convert.*
 
 public struct Spce {
     public let lin : Int64
@@ -82,7 +81,8 @@ public enum ExprStmt {
     | Unary(UnaryExpr)
     | Ref(RefExpr)
     | Call(CallExpr)
-    | Literal(LiteralExpr)
+    | NumberLiteral(NumberLiteralExpr)
+    | StringLiteral(StringLiteralExpr)
     | If(IfExpr)
     | For(ForExpr)
     | While(WhileExpr)
@@ -127,7 +127,7 @@ public class UnaryExpr {
             this.span = span
         }
 }
-public class LiteralExpr {
+public class StringLiteralExpr {
     public let val : String
     public let span : Spce
 
@@ -136,6 +136,24 @@ public class LiteralExpr {
         this.span = span
     }
 }
+
+public class NumberLiteralExpr {
+    public let num_str : String
+    public let span : Spce
+
+    public init(num_str: String, span: Spce) {
+        this.num_str = num_str
+        this.span = span
+    }
+
+    public func toInt() : Int64 {
+        return Int64.parse(num_str)
+    }
+    public func toUint() : UInt64 {
+        return UInt64.parse(num_str)
+    }
+}
+
 public class RefExpr {
     public let name : String
     public let span : Spce
@@ -145,6 +163,7 @@ public class RefExpr {
         this.span = span
     }
 }
+
 public class CallExpr {
     public let name : String
     public let arg : Array<ExprStmt>

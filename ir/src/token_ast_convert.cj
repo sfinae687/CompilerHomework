@@ -19,13 +19,6 @@ public func unary_op_from_token(tk: token_type) : ?UnaryOpType {
     }
 }
 
-public func check_unary_op_tok(tk: token_type) : ?token_type {
-    match (tk) {
-        case op_add | op_sub => tk 
-        case _ => None
-    }
-}
-
 public func check_additive_op_tok(tk: token_type) : ?token_type {
     match (tk) {
         case op_add | op_sub => tk 
