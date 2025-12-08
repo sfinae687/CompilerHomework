@@ -63,6 +63,18 @@ function {main}
 					REF{v1}
 				END MEMBER
 			END MEMBER
+		var {v11} =
+			BEGIN DEREF
+				REF{v1}
+			END
+		var {v12} =
+			BEGIN ADDR OF
+				REF{v11}
+			END
+		var {v13} =
+			BEGIN LOGIC NOT
+				REF{v12}
+			END
 		BEGIN call
 		FUNCTION REF
 			REF{print}
@@ -73,8 +85,12 @@ function {main}
 
 			begin argument
 				BEGIN Add
-					REF{v1}
-					REF{v2}
+					BEGIN REF
+						REF{v1}
+					END
+					BEGIN NEG
+						REF{v2}
+					END
 				END
 			end argument
 

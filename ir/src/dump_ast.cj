@@ -95,6 +95,13 @@ func do_dump_ast(e: BinaryExpr, f: ast_format_context) {
         case Mod => "Mod"
         case Assign => "Assign"
         case LogicEq => "LogicEq"
+        case NotEq => "NotEq"
+        case LogicAnd => "LogicAnd"
+        case LogicOr => "LogicOr"
+        case Lt => "Lt"
+        case Gt => "Gt"
+        case Le => "Le"
+        case Ge => "Ge"
     }
     f.output("BEGIN ${prefix}")
     do_dump_ast(e.lhs, f.new_layer())
@@ -104,8 +111,11 @@ func do_dump_ast(e: BinaryExpr, f: ast_format_context) {
 
 func do_dump_ast(e: UnaryExpr, f: ast_format_context) {
     let prefix = match (e.op) {
-        case Postive => "REF"
+        case Postive => "POS"
         case Negative => "NEG"
+        case LogicNot => "LOGIC NOT"
+        case Dereference => "DEREF"
+        case AddressOf => "ADDR OF"
     }
 
     f.output("BEGIN ${prefix}")

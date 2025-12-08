@@ -18,7 +18,7 @@ enum compile_stage {
 main(arg: Array<String>) {
     var input_path = ArrayList<Path>()
     var pst : (Path)->Unit = parse_file
-    input_path.add(Path("/home/ll06/info/CST-2025/example/syn_test.cj"))
+    input_path.add(Path("/home/ll06/info/CST-2025/example/expression.cj"))
 
     let p_opt = parseArguments(arg, art_opt_sp)
 

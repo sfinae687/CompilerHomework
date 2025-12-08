@@ -91,13 +91,23 @@ public enum ExprStmt {
 }
 
 public enum BinaryOpType {
+    | Assign
+
     | Add
     | Sub
     | Mul
     | Div
     | Mod
-    | Assign
+
     | LogicEq
+    | NotEq
+    | LogicAnd
+    | LogicOr
+
+    | Lt
+    | Gt
+    | Le
+    | Ge
 }
 public class BinaryExpr {
     public let op : BinaryOpType;
@@ -117,6 +127,9 @@ public class BinaryExpr {
 public enum UnaryOpType {
     | Postive
     | Negative
+    | LogicNot
+    | Dereference
+    | AddressOf
 }
 public class UnaryExpr {
         public let op : UnaryOpType;

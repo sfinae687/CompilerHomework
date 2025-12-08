@@ -336,14 +336,6 @@ public class Parser {
                 }
                 rt
             
-            case op_add =>
-                advance()
-                expect_expr().map({chd => Unary(UnaryExpr(Postive, chd, sp))})
-
-            case op_sub =>
-                advance()
-                expect_expr().map({chd => Unary(UnaryExpr(Negative, chd, sp))})
-
             // 控制流表达式
 
             // IF表达式
@@ -428,8 +420,20 @@ public class Parser {
 
                 return For(ForExpr(var_name, expr, body, sp))
 
-            case _ =>
-                return expect_suffix_expr()
+            case v =>
+                if (let Some(uop) <- unary_op_from_token(v)) {
+                    // 前缀表达式
+                    advance()
+                    let operand = if (let Some(e) <- expect_factor()) {
+                        e
+                    } else {
+                        return None
+                    }
+                    return Unary(UnaryExpr(uop, operand, sp))
+                } else {
+                    // 后缀表达式
+                    return expect_suffix_expr()
+                }
 
         }
 

@@ -6,14 +6,12 @@ public enum token_type {
     | number(String)
     | string_lit(String)
     | comment(String)
-
     | op_add
     | op_sub
-    | op_mul
+    // | op_mul // 因为添加了 star 符号，所以改名
     | op_div
+    | op_mod
     | op_eq
-    | op_leq
-    | op_neq
     | paren_open
     | paren_close
     | brace_open
@@ -25,7 +23,17 @@ public enum token_type {
     | colon
     | comma
     | dot
-
+    | star
+    | and
+    | land
+    | lor
+    | lnot
+    | op_leq
+    | op_neq
+    | le
+    | lt
+    | ge
+    | gt
     | key_func
     | key_if
     | key_for
@@ -36,11 +44,10 @@ public enum token_type {
     | key_const
     | key_main
     | key_else
-
     | EOF
 }
 
-public func check_key_workd(str: String) : Option<token_type> {
+public func check_key_workd(str: String): Option<token_type> {
     match (str) {
         case "func" => key_func
         case "let" => key_let
@@ -55,12 +62,13 @@ public func check_key_workd(str: String) : Option<token_type> {
     }
 }
 
-public func check_sym1(str: String) : Option<token_type> {
+public func check_sym1(str: String): Option<token_type> {
     match (str) {
         case "+" => token_type.op_add
         case "-" => token_type.op_sub
-        case "*" => token_type.op_mul
+        case "*" => token_type.star
         case "/" => token_type.op_div
+        case "%" => token_type.op_mod
         case "(" => token_type.paren_open
         case ")" => token_type.paren_close
         case "{" => token_type.brace_open
@@ -68,19 +76,26 @@ public func check_sym1(str: String) : Option<token_type> {
         case "=" => token_type.op_eq
         case "[" => token_type.square_open
         case "]" => token_type.square_close
-        case "<" => token_type.angle_open
-        case ">" => token_type.angle_close
+        case "<" => token_type.lt
+        case ">" => token_type.gt
         case ":" => token_type.colon
         case "," => token_type.comma
         case "." => token_type.dot
+        case "&" => token_type.and
+        case "!" => token_type.lnot
         case _ => None
     }
 }
-public func check_sym2(str: String) : Option<token_type> {
+
+public func check_sym2(str: String): Option<token_type> {
     match (str) {
         case "//" => token_type.comment(String())
         case "!=" => token_type.op_neq
         case "==" => token_type.op_leq
+        case "&&" => token_type.land
+        case "||" => token_type.lor
+        case "<=" => token_type.le
+        case ">=" => token_type.ge
         case _ => None
     }
 }
@@ -93,7 +108,8 @@ public func toString(tk: token_type) {
         case string_lit(_) => "string_lit"
         case op_add => "op_add"
         case op_sub => "op_sub"
-        case op_mul => "op_mul"
+        case op_mod => "op_mod"
+        case star => "star"
         case op_div => "op_div"
         case paren_open => "paren_open"
         case paren_close => "paren_close"
@@ -120,27 +136,37 @@ public func toString(tk: token_type) {
         case op_leq => "op_leq"
         case dot => "dot"
         case key_else => "key_else"
+        case and => "and"
+        case land => "land"
+        case lor => "lor"
+        case lnot => "lnot"
+        case le => "le"
+        case lt => "lt"
+        case ge => "ge"
+        case gt => "gt"
         case EOF => "EOF"
     }
 }
 
 public struct token {
-    public let ty : token_type
-    public let line : Int64
-    public let column : Int64
-    public let lexeme : String
+    public let ty: token_type
+    public let line: Int64
+    public let column: Int64
+    public let lexeme: String
 
-    public init(ty : token_type, line : Int64, column : Int64, lexeme : String) {
+    public init(ty: token_type, line: Int64, column: Int64, lexeme: String) {
         this.ty = ty
         this.line = line
         this.column = column
         this.lexeme = lexeme
     }
 
-    public func toString() : String {
+    public func toString(): String {
         let tos = toString(ty)
-        tos + if (tos.size < 8) {"\t\t\t"} else {'\t\t'} + line.toString() + "\t " + column.toString() + "\t " + lexeme
+        tos + if (tos.size < 8) {
+            "\t\t\t"
+        } else {
+            '\t\t'
+        } + line.toString() + "\t " + column.toString() + "\t " + lexeme
     }
-
 }
-
