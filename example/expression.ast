@@ -2,9 +2,9 @@ function {main}
 	
 	begin body
 		var {v1} =
-			Hello
+			STR `Hello`
 		var {v2} =
-			Bye
+			STR `Bye`
 		var {v3} =
 			00
 		var {v4} =
@@ -40,18 +40,35 @@ function {main}
 						REF{v1}
 						REF{v2}
 					END
-					HelloBye
+					STR `HelloBye`
 				END
 				begin body
-					YES
+					STR `YES`
 				end body
 			BEGIN ELSE
-				NO
+				STR `NO`
 			END ELSE
 			END IF
-		BEGIN call {print}
+		var {v9} =
+			BEGIN INDEX
+				BEGIN INDEX
+					REF{v1}
+					1
+				END INDEX
+				2
+			END INDEX
+		var {v10} =
+			BEGIN MEMBER {val}
+				BEGIN MEMBER {length}
+					REF{v1}
+				END MEMBER
+			END MEMBER
+		BEGIN call
+		FUNCTION REF
+			REF{print}
+		END FUNCTION
 			begin argument
-				hello
+				STR `hello`
 			end argument
 
 			begin argument

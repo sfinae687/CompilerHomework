@@ -82,6 +82,8 @@ func do_dump_ast(e: ExprStmt, f: ast_format_context) : Unit {
         case Call(v) => do_dump_ast(v, f)
         case NumberLiteral(v) => do_dump_ast(v, f)
         case StringLiteral(v) => do_dump_ast(v, f)
+        case Index(v) => do_dump_ast(v, f)
+        case Member(v) => do_dump_ast(v, f)
     }
 }
 func do_dump_ast(e: BinaryExpr, f: ast_format_context) {
@@ -114,7 +116,10 @@ func do_dump_ast(e: RefExpr, f: ast_format_context) {
     f.output("REF{${e.name}}")
 }
 func do_dump_ast(e: CallExpr, f: ast_format_context) {
-    f.output("BEGIN call {${e.name}}")
+    f.output("BEGIN call")
+    f.output("FUNCTION REF")
+    do_dump_ast(e.name, f.new_layer())
+    f.output("END FUNCTION")
     let nf = f.new_layer()
 
     for (pi in e.arg) {
@@ -168,4 +173,15 @@ func do_dump_ast(e: NumberLiteralExpr, f: ast_format_context) {
 }
 func do_dump_ast(e: StringLiteralExpr, f: ast_format_context) {
     f.output("STR `${e.val}`")
+}
+func do_dump_ast(e: IndexExpr, f: ast_format_context) {
+    f.output("BEGIN INDEX")
+    do_dump_ast(e.be, f.new_layer())
+    do_dump_ast(e.index, f.new_layer())
+    f.output("END INDEX")
+}
+func do_dump_ast(e: MemberExpr, f: ast_format_context) {
+    f.output("BEGIN MEMBER {${e.member_name}}")
+    do_dump_ast(e.be, f.new_layer())
+    f.output("END MEMBER")
 }

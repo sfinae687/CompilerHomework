@@ -11,5 +11,7 @@ main() {
     } else {
         "NO"
     }
+    let v9 = v1[1][2]
+    let v10 = v1.length.val
     print("hello", v1 + v2, v6, v6 * 100)
 }

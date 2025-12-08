@@ -240,20 +240,35 @@ public class Parser {
         lhs
     }
 
-    func expect_factor() : ?ExprStmt {
+    func expect_atomic_expr() : ? ExprStmt {
         let sp = Spce(tk())
         match (tk().ty) {
-            // 字面量
             case number(v) =>
                 advance()
                 return NumberLiteral(NumberLiteralExpr(v, sp))
             case string_lit(v) =>
                 advance()
                 return StringLiteral(StringLiteralExpr(v, sp))
-
             case identifier(v) =>
                 advance()
-                if (let paren_open <- tk().ty) {
+                return Ref(RefExpr(v, sp))
+            case _ =>
+                return None
+        }
+    }
+
+    func expect_suffix_expr() : ? ExprStmt {
+        let sp = Spce(tk())
+        var bsv = if (let Some(bs) <- expect_atomic_expr()) {
+            bs
+        } else {
+            return None
+        }
+
+        while (true) {
+            match (tk().ty) {
+                // 函数调用
+                case paren_open => 
                     // 函数调用
                     advance()
                     let arg = ArrayList<ExprStmt>()
@@ -267,17 +282,48 @@ public class Parser {
                     }
                     if (let paren_close <- tk().ty) {
                         advance()
-                        return Call(CallExpr(v, arg.toArray(), sp));
+                        bsv = Call(CallExpr(bsv, arg.toArray(), sp));
                     } else {
                         assert_fail("expect ')'")
                         return None
                     }
-                } else {
-                    // 引用
-                    return Ref(RefExpr(v, sp))
-                }
-            
-            // 一元表达式
+                // 索引表达式
+                case square_open => 
+                    advance()
+                    let idx_expr = if (let Some(e) <- expect_expr()) {
+                        e
+                    } else {
+                        return None
+                    }
+                    if (let square_close <- tk().ty) {
+                        advance()
+                        bsv = Index(IndexExpr(bsv, idx_expr, sp))
+                    } else {
+                        assert_fail("expect ']'")
+                        return None
+                    }
+                // 路径表达式
+                case dot => 
+                    advance()
+                    let member_name = if (let identifier(nm) <- tk().ty) {
+                        advance()
+                        nm
+                    } else {
+                        assert_fail("expect identifier after '.'")
+                        return None
+                    }
+                    bsv = Member(MemberExpr(bsv, member_name, sp))
+                case _ => 
+                    break
+            }
+        }
+        return bsv
+    }
+
+    func expect_factor() : ?ExprStmt {
+        let sp = Spce(tk())
+        match (tk().ty) {
+            // 前缀表达式
             
             case paren_open =>
                 advance()
@@ -381,9 +427,10 @@ public class Parser {
                 }
 
                 return For(ForExpr(var_name, expr, body, sp))
+
             case _ =>
-                // assert_fail("unexpected token ${tk().lexeme}")
-                return None
+                return expect_suffix_expr()
+
         }
 
     }

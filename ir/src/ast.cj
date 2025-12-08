@@ -81,6 +81,8 @@ public enum ExprStmt {
     | Unary(UnaryExpr)
     | Ref(RefExpr)
     | Call(CallExpr)
+    | Index(IndexExpr)
+    | Member(MemberExpr)
     | NumberLiteral(NumberLiteralExpr)
     | StringLiteral(StringLiteralExpr)
     | If(IfExpr)
@@ -165,15 +167,40 @@ public class RefExpr {
 }
 
 public class CallExpr {
-    public let name : String
+    public let name : ExprStmt
     public let arg : Array<ExprStmt>
     public let span : Spce
-    public init(name: String, arg: Array<ExprStmt>, span: Spce) {
+    public init(name: ExprStmt, arg: Array<ExprStmt>, span: Spce) {
         this.name = name
         this.arg = arg  
         this.span = span
     }
 }
+
+public class IndexExpr {
+    public let be : ExprStmt
+    public let index : ExprStmt
+    public let span : Spce
+
+    public init(be: ExprStmt, index: ExprStmt, span: Spce) {
+        this.be = be
+        this.index = index
+        this.span = span
+    }
+}
+
+public class MemberExpr {
+    public let be : ExprStmt
+    public let member_name : String
+    public let span : Spce
+
+    public init(be: ExprStmt, member_name: String, span: Spce) {
+        this.be = be
+        this.member_name = member_name
+        this.span = span
+    }
+}
+
 
 public class IfExpr {
     public let span : Spce
