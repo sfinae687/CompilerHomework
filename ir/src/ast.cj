@@ -264,11 +264,3 @@ public struct type_info {
         this.length = length
     }
 }
-
-public class ast_context {
-    let type_pool = HashMap<String, type_info>()
-
-    var stmt_list = ArrayList<Stmt>()
-
-    // 内建类型引用
-}

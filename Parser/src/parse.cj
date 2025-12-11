@@ -419,6 +419,35 @@ public class Parser {
                 }
 
                 return For(ForExpr(var_name, expr, body, sp))
+            
+            case key_while => 
+                advance()
+                if (let paren_open <- tk().ty) {
+                    advance()
+                } else {
+                    assert_fail("expect '(' after 'while'")
+                    return None
+                }
+
+                let cond = if (let Some(e) <- expect_expr()) {
+                    e
+                } else {
+                    return None
+                }
+                if (let paren_close <- tk().ty) {
+                    advance()
+                } else {
+                    assert_fail("expect ')'")
+                    return None
+                }
+
+                let body = if (let Some(e) <- expect_stmt_block()) {
+                    e
+                } else {
+                    return None
+                }
+
+                return While(WhileExpr(cond, body, sp))
 
             case v =>
                 if (let Some(uop) <- unary_op_from_token(v)) {

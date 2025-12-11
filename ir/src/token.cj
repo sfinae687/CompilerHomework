@@ -42,6 +42,7 @@ public enum token_type {
     | key_var
     | key_let
     | key_const
+    | key_while
     | key_main
     | key_else
     | EOF
@@ -58,6 +59,7 @@ public func check_key_workd(str: String): Option<token_type> {
         case "in" => key_in
         case "main" => key_main
         case "else" => key_else
+        case "while" => key_while
         case _ => None
     }
 }
@@ -144,6 +146,7 @@ public func toString(tk: token_type) {
         case lt => "lt"
         case ge => "ge"
         case gt => "gt"
+        case key_while => "key_while"
         case EOF => "EOF"
     }
 }
