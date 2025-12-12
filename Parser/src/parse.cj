@@ -3,6 +3,8 @@ package Parser
 import std.collection.*
 import ir_structure.*
 
+// TODO 需要类型标识符的解析。
+
 public class Parser {
     let tokens: Array<token>
     let cur = ArrayStack<Int>()

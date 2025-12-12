@@ -7,6 +7,10 @@ public struct Spce {
     public let lin : Int64
     public let col : Int64
 
+    // 用于索引语法标注的索引，不存在则为-1
+    // 标注信息所有于ASTContext。
+    public var node_id : Int64 = -1
+
     public init(lin : Int64, col : Int64) {
         this.lin = lin
         this.col = col
@@ -250,17 +254,5 @@ public class WhileExpr {
         this.cond = cond
         this.body = body
         this.span = span
-    }
-}
-
-// TODO: 类型系统
-
-public struct type_info {
-    public let name : String
-    public let length : Int64
-
-    public init(name : String, length : Int64) {
-        this.name = name
-        this.length = length
     }
 }
