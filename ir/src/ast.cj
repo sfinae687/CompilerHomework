@@ -33,13 +33,15 @@ public class VarDecl {
     public let var_name: String
     public let initial: Option<ExprStmt>
     public let is_const: Bool
+    public let var_ty : TypeBase
 
     public let span: Spce
 
-    public init(var_name: String, initial: Option<ExprStmt>, is_const: Bool, span: Spce) {
+    public init(var_name: String, initial: Option<ExprStmt>, is_const: Bool, var_ty: TypeBase, span: Spce) {
         this.var_name = var_name
         this.initial = initial
         this.is_const = is_const
+        this.var_ty = var_ty
         this.span = span
     }
 }
@@ -49,18 +51,24 @@ public class FuncDecl {
     public let body : StmtBlock
     public let span : Spce
 
-    public init(nm: String, param: Array<ParamSpec>, body: StmtBlock, span: Spce) {
+    // 类型标注
+    public let ret_type : TypeBase
+
+    public init(nm: String, param: Array<ParamSpec>, body: StmtBlock, ret: TypeBase, span: Spce) {
         this.name = nm
         this.param = param
         this.body = body
         this.span = span
+        this.ret_type = ret
     }
 }
 public struct ParamSpec <: ToString {
     public let name : String
+    public let ty : TypeBase
 
-    public init(name : String) {
+    public init(name : String, ty : TypeBase) {
         this.name = name
+        this.ty = ty
     }
 
     public func toString() {

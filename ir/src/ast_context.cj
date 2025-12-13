@@ -184,16 +184,10 @@ public struct FrameLayout {
 
 public struct FuncAnnotation {
 
-    // 类型标注
-    public let ret_type : TypeBase
-    public let param_type : Array<TypeBase>
-
     // 生成器相关信息
     public let layout : FrameLayout
 
     public init(ret: TypeBase, param: Array<TypeBase>, ly: FrameLayout) {
-        this.ret_type = ret
-        this.param_type = param
         this.layout = ly
     }
 }

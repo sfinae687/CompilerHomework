@@ -2,6 +2,7 @@ package Parser
 
 import std.collection.*
 import ir_structure.*
+import std.convert.*
 
 // TODO 需要类型标识符的解析。
 
@@ -105,6 +106,7 @@ public class Parser {
         let sp = tk_spce()
         let is_const : Bool
         let var_name : String
+        let var_ty : TypeBase
         match (tk().ty) {
             case key_var | key_let => 
                 is_const = false
@@ -124,6 +126,17 @@ public class Parser {
                 assert_fail("expected identifier for variable name")
                 return None
         }
+        if (let colon <- tk().ty) {
+            advance()
+            if (let Some(v) <- expect_type()) {
+                var_ty = v
+            } else {
+                return None
+            }
+        } else {
+            assert_fail("expected ':' after variable name to indicate variable type")
+            return None
+        }
         let init_expr = match (tk().ty) {
             case op_eq => 
                 advance()
@@ -132,7 +145,7 @@ public class Parser {
                 None<ExprStmt>
         }
 
-        return VarDecl(var_name, init_expr, is_const, sp)
+        return VarDecl(var_name, init_expr, is_const, var_ty, sp)
     }
 
     func expect_func_decl() : ?FuncDecl {
@@ -172,17 +185,29 @@ public class Parser {
             assert_fail("expected ')' after function parameters")
             return None
         }
+
+        if (let colon <- tk().ty) {
+            advance()
+        } else {
+            assert_fail("expected ':' before function return type")
+            return None
+        }
+        let ret_type = if (let Some(v) <- expect_type()) {
+            v
+        } else {
+            return None
+        }
+
         let body = match (expect_stmt_block()) {
             case Some(b) => b
             case None => 
                 return None
         }
 
-        return FuncDecl(func_name, params.toArray(), body, sp)
+        return FuncDecl(func_name, params.toArray(), body, ret_type, sp)
 
     }
     func expect_func_param() : ?ParamSpec {
-        // TODO 类型系统扩展点
         let var_name : String
         if (let identifier(s) <- tk().ty) {
             var_name = s
@@ -190,11 +215,23 @@ public class Parser {
         } else {
             return None
         }
+        if (let colon <- tk().ty) {
+            advance()
+        } else {
+            assert_fail("expected ':' after parameter name")
+            return None
+        }
+        let var_ty = if (let Some(v) <- expect_type()) {
+            v
+        } else {
+            assert_fail("expected type annotation after ':'")
+            return None
+        }
         if (let comma <- tk().ty) {
             // 消耗尾随逗号
             advance()
         }
-        return ParamSpec(var_name)
+        return ParamSpec(var_name, var_ty)
     }
 
     // 表达式解析
@@ -469,4 +506,103 @@ public class Parser {
         }
 
     }
+
+    // 类型表达式，形式类似于C语言的类型表达式
+    public func expect_type(bs!: ?TypeBase = None) : ?TypeBase {
+        let stk = ArrayQueue<type_component>()
+        func clr_stk() : ?TypeBase {
+            var cur_type : TypeBase
+            if (let Some(basety) <- bs) {
+                cur_type = basety
+            } else {
+                if (let Some(Base(v)) <- (stk.peek())) {
+                    cur_type = v
+                    stk.remove()
+                } else {
+                    return None
+                }
+            }
+
+            while (!stk.isEmpty()) {
+                match (stk.remove().getOrThrow()) {
+                    case Pointer => 
+                        cur_type = PointerType(cur_type)
+                    case Array(sz) => 
+                        cur_type = ArrayType(cur_type, sz)
+                    case Base(_) => 
+                        return None
+                }
+            }
+            return cur_type
+        }
+        while (true) {
+            match (tk().ty) {
+                case key_int =>
+                    advance()
+                    stk.add(Base(int_type))
+                case key_uint =>
+                    advance()
+                    stk.add(Base(uint_type))
+                case key_byte =>
+                    advance()
+                    stk.add(Base(byte_type))
+                case key_sbyte =>
+                    advance()
+                    stk.add(Base(sbyte_type))
+                
+                case star =>
+                    advance()
+                    stk.add(Pointer)
+                case square_open =>
+                    advance()
+                    let sz_expr = if (let number(n) <- tk().ty) {
+                        advance()
+                        UInt64.parse(n)
+                    } else {
+                        assert_fail("expect array size")
+                        return None
+                    }
+                    if (let square_close <- tk().ty) {
+                        advance()
+                    } else {
+                        assert_fail("expect ']'")
+                        return None
+                    }
+                    stk.add(type_component.Array(sz_expr))
+                case paren_open =>
+                    advance()
+                    let cur_tp = clr_stk()
+                    if (let None <- cur_tp) {
+                        assert_fail("unable to parse type expression")
+                        return None
+                    }
+                    let nxt = expect_type(bs: cur_tp)
+                    if (let Some(v) <- nxt) {
+                        stk.add(Base(v))
+                    } else {
+                        return None
+                    }
+                    if (let paren_close <- tk().ty) {
+                        advance()
+                    } else {
+                        assert_fail("expect ')'")
+                        return None
+                    }
+                case _ =>
+                    break
+            }
+        }
+        let rt = clr_stk()
+        if (let None <- rt) {
+            assert_fail("unable to parse type expression")
+            return None
+        }
+        return rt
+    }
+}
+
+enum type_component {
+    | Base(TypeBase)
+    | Pointer
+    | Array(UInt64)
 }
