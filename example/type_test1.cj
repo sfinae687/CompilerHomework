@@ -8,4 +8,8 @@ main() {
     let v2 : byte*
     let v4 : byte(*)[12]
     let v5 : byte*[12]
+
+    // cdecl 对此的输出 ：
+    // declare v6 as array 12 of pointer to array 12 of pointer to int
+    let v6 : int *(*[12])[12]
 }
