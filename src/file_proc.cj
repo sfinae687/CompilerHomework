@@ -77,7 +77,7 @@ func parse_file(fp: Path) {
         return 
     }
 
-    let parser = Parser(tks)
+    let parser = Parser(tks, file_path: fp.toString())
     let ast = parser.expect_stmt_list()
     let out_file = File(out_path, Write)
     if (let Some(v) <- ast) {

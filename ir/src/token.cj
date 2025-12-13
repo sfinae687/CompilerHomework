@@ -50,6 +50,8 @@ public enum token_type {
     | key_uint
     | key_byte
     | key_sbyte
+    | key_void
+
     | EOF
 }
 
@@ -69,6 +71,7 @@ public func check_key_workd(str: String): Option<token_type> {
         case "sbyte" => key_sbyte
         case "int" => key_int
         case "uint" => key_int
+        case "void" => key_void
         case _ => None
     }
 }
@@ -160,6 +163,7 @@ public func toString(tk: token_type) {
         case key_uint => "key_uint"
         case key_byte => "key_byte"
         case key_sbyte => "key_sbyte"
+        case key_void => "key_void"
         case EOF => "EOF"
     }
 }

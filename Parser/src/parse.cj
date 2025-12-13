@@ -4,15 +4,15 @@ import std.collection.*
 import ir_structure.*
 import std.convert.*
 
-// TODO 需要类型标识符的解析。
-
 public class Parser {
     let tokens: Array<token>
     let cur = ArrayStack<Int>()
+    let file_prefix : String
 
-    public init(tokens: Array<token>) {
+    public init(tokens: Array<token>, file_path!: String = "") {
         this.tokens = tokens
         cur.add(0)
+        this.file_prefix = file_path
     }
     func tk() : token {
         if (let Some(idx) <- cur.peek() && idx < tokens.size) {
@@ -39,7 +39,7 @@ public class Parser {
     func assert_fail(msg: String) {
         let ln = tk().line
         let col = tk().column
-        println("parser error at ${ln}:${col}: ${msg}")
+        println("parser error at ${file_prefix}:${ln}:${col}: ${msg}")
         fail_try()
     }
     func advance() {
@@ -106,7 +106,7 @@ public class Parser {
         let sp = tk_spce()
         let is_const : Bool
         let var_name : String
-        let var_ty : TypeBase
+        let var_ty : ?TypeBase
         match (tk().ty) {
             case key_var | key_let => 
                 is_const = false
@@ -134,9 +134,9 @@ public class Parser {
                 return None
             }
         } else {
-            assert_fail("expected ':' after variable name to indicate variable type")
-            return None
+            var_ty = None
         }
+
         let init_expr = match (tk().ty) {
             case op_eq => 
                 advance()
@@ -186,16 +186,15 @@ public class Parser {
             return None
         }
 
-        if (let colon <- tk().ty) {
+        let ret_type = if (let colon <- tk().ty) {
             advance()
+            if (let Some(v) <- expect_type()) {
+                v
+            } else {
+                return None
+            }
         } else {
-            assert_fail("expected ':' before function return type")
-            return None
-        }
-        let ret_type = if (let Some(v) <- expect_type()) {
-            v
-        } else {
-            return None
+            void_type
         }
 
         let body = match (expect_stmt_block()) {
@@ -488,6 +487,15 @@ public class Parser {
 
                 return While(WhileExpr(cond, body, sp))
 
+            case key_return =>
+                advance()
+                let ret_expr = if (let Some(e) <- expect_expr()) {
+                    e
+                } else {
+                    None<ExprStmt>
+                }
+                return Return(ret_expr)
+
             case v =>
                 if (let Some(uop) <- unary_op_from_token(v)) {
                     // 前缀表达式
@@ -508,9 +516,18 @@ public class Parser {
     }
 
     // 类型表达式，形式类似于C语言的类型表达式
-    public func expect_type(bs!: ?TypeBase = None) : ?TypeBase {
+    public func expect_type() : ?TypeBase {
+        if (let fn_wrapper <- expect_type_fp()) {
+            return fn_wrapper(None)
+        } else {
+            return None
+        }
+    }
+    // C风格的类型表达式太混沌了，先这样写，出问题再说。
+    public func expect_type_fp() : (?TypeBase)->?TypeBase {
         let stk = ArrayQueue<type_component>()
-        func clr_stk() : ?TypeBase {
+
+        func clr_stk(bs: ?TypeBase) : ?TypeBase {
             var cur_type : TypeBase
             if (let Some(basety) <- bs) {
                 cur_type = basety
@@ -535,6 +552,15 @@ public class Parser {
             }
             return cur_type
         }
+
+        let const_ret = { c:?TypeBase =>
+            { _:?TypeBase =>
+                c
+            }
+        }
+        let none_ret = const_ret(None)
+        var top_wrapper : ?((?TypeBase)->?TypeBase) = None
+
         while (true) {
             match (tk().ty) {
                 case key_int =>
@@ -560,44 +586,39 @@ public class Parser {
                         UInt64.parse(n)
                     } else {
                         assert_fail("expect array size")
-                        return None
+                        return none_ret
                     }
                     if (let square_close <- tk().ty) {
                         advance()
                     } else {
                         assert_fail("expect ']'")
-                        return None
+                        return none_ret
                     }
                     stk.add(type_component.Array(sz_expr))
                 case paren_open =>
                     advance()
-                    let cur_tp = clr_stk()
-                    if (let None <- cur_tp) {
-                        assert_fail("unable to parse type expression")
-                        return None
-                    }
-                    let nxt = expect_type(bs: cur_tp)
-                    if (let Some(v) <- nxt) {
-                        stk.add(Base(v))
+                    if (let None <- top_wrapper) {
+                        top_wrapper = clr_stk
                     } else {
-                        return None
+                        assert_fail("multi-nonnested parentheses in type expression are not allowed")
+                        return none_ret
                     }
+                    top_wrapper = expect_type_fp()
                     if (let paren_close <- tk().ty) {
                         advance()
                     } else {
                         assert_fail("expect ')'")
-                        return None
+                        return none_ret
                     }
                 case _ =>
                     break
             }
         }
-        let rt = clr_stk()
-        if (let None <- rt) {
-            assert_fail("unable to parse type expression")
-            return None
+        if (let Some(twf) <- top_wrapper) {
+            {e => twf(clr_stk(e)) }
+        } else {
+            return clr_stk
         }
-        return rt
     }
 }
 

@@ -82,7 +82,7 @@ public class ArrayType <: TypeBase {
 
     public override prop id : String {
         get() {
-            return "Array@${element_type.id}#${length}"
+            return "Array@${length}#${element_type.id}"
         }
     }
 }
@@ -187,7 +187,7 @@ public struct FuncAnnotation {
     // 生成器相关信息
     public let layout : FrameLayout
 
-    public init(ret: TypeBase, param: Array<TypeBase>, ly: FrameLayout) {
+    public init(ly: FrameLayout) {
         this.layout = ly
     }
 }

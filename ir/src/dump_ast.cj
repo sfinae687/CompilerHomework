@@ -1,7 +1,6 @@
 package ir_structure
 
 import std.io.*
-import std.collection.*
 
 struct ast_format_context {
     var indent_ct : Int64 = 0
@@ -49,19 +48,26 @@ func do_dump_ast(e: Stmt, f: ast_format_context) {
 }
 func do_dump_ast(e: VarDecl, f: ast_format_context) {
     let i = e.initial
-    if (let Some(ei) <- i) {
-        f.output("var {${e.var_name}} =")
-        do_dump_ast(ei, f.new_layer())
+    let output = StringBuilder()
+    output.append("var {${e.var_name} ")
+    if (let Some(v) <- e.var_ty) {
+        output.append(":: ${v.id} ")
+    }
+    output.append("}")
+    if (let Some(ie) <- i) {
+        output.append(" =")
+        f.output(output.toString())
+        do_dump_ast(ie, f.new_layer())
     } else {
-        f.output("var {${e.var_name}}")
+        f.output(output.toString())
     }
 }
 func do_dump_ast(e: FuncDecl, f: ast_format_context) {
-    f.output("function {${e.name}}")
+    f.output("function {${e.name} :: ${e.ret_type.id}}")
     let nf = f.new_layer()
 
     for (ep in e.param) {
-        nf.output("param {${ep}}")
+        nf.output("param {${ep} :: ${ep.ty.id}}")
     }
     nf.output("")
 
@@ -84,6 +90,11 @@ func do_dump_ast(e: ExprStmt, f: ast_format_context) : Unit {
         case StringLiteral(v) => do_dump_ast(v, f)
         case Index(v) => do_dump_ast(v, f)
         case Member(v) => do_dump_ast(v, f)
+        case Return(v) =>
+            f.output("RETURN")
+            if (let Some(rv) <- v) {
+                do_dump_ast(rv, f.new_layer())
+            }
         case Cast(ty, v) => do_dump_ast(ty, v, f)
     }
 }

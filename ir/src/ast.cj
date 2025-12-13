@@ -33,11 +33,13 @@ public class VarDecl {
     public let var_name: String
     public let initial: Option<ExprStmt>
     public let is_const: Bool
-    public let var_ty : TypeBase
+
+    // 变量的类型标注可省略，可以进行自动推断。
+    public var var_ty : ?TypeBase
 
     public let span: Spce
 
-    public init(var_name: String, initial: Option<ExprStmt>, is_const: Bool, var_ty: TypeBase, span: Spce) {
+    public init(var_name: String, initial: Option<ExprStmt>, is_const: Bool, var_ty: ?TypeBase, span: Spce) {
         this.var_name = var_name
         this.initial = initial
         this.is_const = is_const
@@ -52,6 +54,8 @@ public class FuncDecl {
     public let span : Spce
 
     // 类型标注
+    // 函数的类型标注不可省略。
+    // 函数类型的信息将在所有表达式类型推断完成前进行校验。
     public let ret_type : TypeBase
 
     public init(nm: String, param: Array<ParamSpec>, body: StmtBlock, ret: TypeBase, span: Spce) {
@@ -107,6 +111,7 @@ public enum ExprStmt {
     | If(IfExpr)
     | For(ForExpr)
     | While(WhileExpr)
+    | Return(Option<ExprStmt>)
     | Cast(ExprCastType, ExprStmt)
 }
 
