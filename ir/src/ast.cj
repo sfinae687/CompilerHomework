@@ -80,6 +80,13 @@ public class StmtBlock {
 
 // Expression
 
+public enum ExprCastType {
+    | UnsignedEp
+    | SignedEp
+    | ToSigned
+    | ToUnsigned
+}
+
 public enum ExprStmt {
     | Binary(BinaryExpr)
     | Unary(UnaryExpr)
@@ -92,6 +99,7 @@ public enum ExprStmt {
     | If(IfExpr)
     | For(ForExpr)
     | While(WhileExpr)
+    | Cast(ExprCastType, ExprStmt)
 }
 
 public enum BinaryOpType {
@@ -245,6 +253,7 @@ public class ForExpr {
         this.span = span
     }
 }
+
 public class WhileExpr {
     public let cond : ExprStmt
     public let body : StmtBlock

@@ -84,8 +84,22 @@ func do_dump_ast(e: ExprStmt, f: ast_format_context) : Unit {
         case StringLiteral(v) => do_dump_ast(v, f)
         case Index(v) => do_dump_ast(v, f)
         case Member(v) => do_dump_ast(v, f)
+        case Cast(ty, v) => do_dump_ast(ty, v, f)
     }
 }
+
+func do_dump_ast(ty: ExprCastType, e: ExprStmt, f: ast_format_context) {
+    let str = match (ty) {
+        case UnsignedEp => "UnsignedEp"
+        case SignedEp => "SignedEp"
+        case ToUnsigned => "ToUnsigned"
+        case ToSigned => "ToSigned"
+    }
+    f.output("Cast ${str}")
+    do_dump_ast(e, f.new_layer())
+    f.output("Case End")
+}
+
 func do_dump_ast(e: BinaryExpr, f: ast_format_context) {
     let prefix = match (e.op) {
         case Add => "Add"
