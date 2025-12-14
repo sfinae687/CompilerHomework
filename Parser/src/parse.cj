@@ -42,10 +42,12 @@ public class Parser {
         println("parser error at ${file_prefix}:${ln}:${col}: ${msg}")
         fail_try()
     }
+
     func advance() {
         let v = cur.remove().getOrThrow()
         cur.add(v + 1)
     }
+
     func tk_spce() : Spce {
         return Spce(tk())
     }
@@ -145,7 +147,7 @@ public class Parser {
                 None<ExprStmt>
         }
 
-        return VarDecl(var_name, init_expr, is_const, var_ty, sp)
+        return VarDecl(var_name, init_expr, is_const, sp, var_ty: var_ty)
     }
 
     func expect_func_decl() : ?FuncDecl {
@@ -207,6 +209,7 @@ public class Parser {
 
     }
     func expect_func_param() : ?ParamSpec {
+        let sp = tk_spce()
         let var_name : String
         if (let identifier(s) <- tk().ty) {
             var_name = s
@@ -230,7 +233,7 @@ public class Parser {
             // 消耗尾随逗号
             advance()
         }
-        return ParamSpec(var_name, var_ty)
+        return ParamSpec(var_name, var_ty, sp)
     }
 
     // 表达式解析
@@ -494,7 +497,7 @@ public class Parser {
                 } else {
                     None<ExprStmt>
                 }
-                return Return(ret_expr)
+                return Return(ReturnExpr(ret_expr, sp))
 
             case v =>
                 if (let Some(uop) <- unary_op_from_token(v)) {
@@ -523,7 +526,7 @@ public class Parser {
             return None
         }
     }
-    // C风格的类型表达式太混沌了，先这样写，出问题再说。
+    // C风格的类型表达式太混沌了，有人托梦让我这样写
     public func expect_type_fp() : (?TypeBase)->?TypeBase {
         let stk = ArrayQueue<type_component>()
 

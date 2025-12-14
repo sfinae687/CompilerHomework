@@ -3,7 +3,7 @@ package ir_structure
 import std.collection.*
 import std.convert.*
 
-public struct Spce {
+public class Spce {
     public let lin : Int64
     public let col : Int64
 
@@ -31,19 +31,28 @@ public enum Stmt {
 
 public class VarDecl {
     public let var_name: String
-    public let initial: Option<ExprStmt>
-    public let is_const: Bool
+    public var initial: Option<ExprStmt>
+    public let is_const : Bool
+    public let is_param : Bool
 
     // 变量的类型标注可省略，可以进行自动推断。
     public var var_ty : ?TypeBase
 
     public let span: Spce
 
-    public init(var_name: String, initial: Option<ExprStmt>, is_const: Bool, var_ty: ?TypeBase, span: Spce) {
+    public init(
+        var_name: String, 
+        initial: Option<ExprStmt>, 
+        is_const: Bool, 
+        span: Spce,
+        var_ty!: ?TypeBase = None, 
+        is_param! : Bool = false)
+    {
         this.var_name = var_name
         this.initial = initial
-        this.is_const = is_const
+        this.is_const = false
         this.var_ty = var_ty
+        this.is_param = is_param
         this.span = span
     }
 }
@@ -66,17 +75,29 @@ public class FuncDecl {
         this.ret_type = ret
     }
 }
-public struct ParamSpec <: ToString {
+public class ParamSpec <: ToString {
     public let name : String
     public let ty : TypeBase
+    public let span : Spce 
 
-    public init(name : String, ty : TypeBase) {
+    public var var_decl : ?VarDecl = None // 对应的变量声明，在语义分析时注入。
+
+    public init(name : String, ty : TypeBase, sp: Spce) {
         this.name = name
         this.ty = ty
+        this.span = sp
     }
 
     public func toString() {
         name
+    }
+
+    public func construct_var_decl() : VarDecl {
+        if (var_decl.isNone()) {
+            let vd = VarDecl(name, None, false, span, var_ty: ty, is_param: true)
+            var_decl = vd
+        }
+        var_decl.getOrThrow()
     }
 }
 
@@ -111,8 +132,29 @@ public enum ExprStmt {
     | If(IfExpr)
     | For(ForExpr)
     | While(WhileExpr)
-    | Return(Option<ExprStmt>)
-    | Cast(ExprCastType, ExprStmt)
+    | Return(ReturnExpr)
+    | Cast(ExprCastType, ExprStmt, Spce)
+}
+
+public func get_span(e: ExprStmt) : Spce {
+    match (e) {
+        case Binary(b) => b.span
+        case Unary(u) => u.span
+        case Ref(r) => r.span
+        case Call(c) => c.span
+        case Index(i) => i.span
+        case Member(m) => m.span
+        case NumberLiteral(n) => n.span
+        case StringLiteral(s) => s.span
+        case If(i) => i.span
+        case For(f) => f.span
+        case While(w) => w.span
+        case Return(r) => r.span
+        case Cast(_, ce, _) => get_span(ce)
+    }
+}
+public func get_expr_id(e: ExprStmt) : Int64 {
+    return get_span(e).node_id
 }
 
 public enum BinaryOpType {
@@ -275,6 +317,16 @@ public class WhileExpr {
     public init(cond: ExprStmt, body: StmtBlock, span: Spce) {
         this.cond = cond
         this.body = body
+        this.span = span
+    }
+}
+
+public class ReturnExpr {
+    public var val : ?ExprStmt
+    public var span : Spce
+
+    public init(val: ?ExprStmt, span: Spce) {
+        this.val = val
         this.span = span
     }
 }

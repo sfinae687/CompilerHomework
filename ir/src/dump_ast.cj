@@ -90,12 +90,15 @@ func do_dump_ast(e: ExprStmt, f: ast_format_context) : Unit {
         case StringLiteral(v) => do_dump_ast(v, f)
         case Index(v) => do_dump_ast(v, f)
         case Member(v) => do_dump_ast(v, f)
-        case Return(v) =>
-            f.output("RETURN")
-            if (let Some(rv) <- v) {
-                do_dump_ast(rv, f.new_layer())
-            }
-        case Cast(ty, v) => do_dump_ast(ty, v, f)
+        case Return(v) => do_dump_ast(v, f)
+        case Cast(ty, v, sp) => do_dump_ast(ty, v, f)
+    }
+}
+
+func do_dump_ast(e: ReturnExpr, f: ast_format_context) {
+    f.output("RETURN")
+    if (let Some(rv) <- e.val) {
+        do_dump_ast(rv, f.new_layer())
     }
 }
 

@@ -4,7 +4,7 @@ import std.collection.*
 
 // 常量
 
-const word_length : UInt64 = 4
+public const word_length : UInt64 = 4
 
 // 类型定义
 
@@ -94,6 +94,7 @@ public let uint_type = BasicType("uint", word_length)
 public let byte_type = BasicType("byte", 1)
 public let sbyte_type = BasicType("sbyte", 1)
 public let void_type = BasicType("void", 0)
+public let error_type = BasicType("error", 0) // 用于标记错误的类型
 
 public func is_signed(t: TypeBase) : Bool {
     if (t == int_type || t == sbyte_type) {
@@ -118,11 +119,37 @@ public func to_signed(t: TypeBase) : TypeBase {
     }
     return t
 }
+public func to_unsigned(t: TypeBase) : TypeBase {
+    if (t == int_type) {
+        return uint_type
+    } else if (t == sbyte_type) {
+        return byte_type
+    }
+    return t
+}
 public func chose_max_sized_type(t1: TypeBase, t2: TypeBase) : TypeBase {
     if (t1.size >= t2.size) {
         return t1
     }
     return t2
+}
+
+public func is_lvalue(e: ExprStmt) : Bool {
+    match (e) {
+        case Ref(_) => return true
+        case Index(_) => return true
+        case Unary(u) => 
+            match (u.op) {
+                case Dereference => return true
+                case _ => return false
+            }
+        case Binary(u) =>
+            match (u.op) {
+                case Assign => return true
+                case _ => return false
+            }
+        case _ => return false
+    }
 }
 
 // 其他工具
@@ -192,6 +219,15 @@ public struct FuncAnnotation {
     }
 }
 
+public enum AddressNote {
+    | StackFrame(Int64)
+    | Absolute(UInt64)
+}
+
+public class VarAnnotation {
+    public var adr : ?AddressNote = None
+}
+
 public struct ExprAnnotation {
     public let expr_type : TypeBase
 
@@ -206,17 +242,35 @@ public struct ExprAnnotation {
 //  AST上下文
 
 public class ASTContext {
-    public var next_id : Int64 = 0
 
-    public var func_anootations = HashMap<Int64, FuncAnnotation>()
+    // 符号表
+
+    public var func_annotations = HashMap<Int64, FuncAnnotation>()
     public var expr_annotations = HashMap<Int64, ExprAnnotation>()
+    public var var_annotations = HashMap<Int64, VarAnnotation>()
 
     public var func_table = HashMap<String, FuncDecl>()
-    public var global_variable = HashMap<String, FuncDecl>()
+    public var global_variable = HashMap<String, VarDecl>()
+    public var unamed_static = HashMap<String, VarDecl>() // 只有字符串有字面量，也只有字符串会使用这个构造
+    public var expr_ref_table = HashMap<Int64, VarDecl>()
+
+
+    // ID生成器
+    var next_id : Int64 = 0
+    var lab_id : Int64 = 0
+    var unnamed_id : Int64 = 0
 
     public func get_id() : Int64 {
         let cur_id = next_id
         next_id += 1
         return cur_id
+    }
+    public func get_label() : String {
+        return "L${get_id()}"
+    }
+    public func get_unnamed() : String {
+        let name = ".unnamed${unnamed_id}"
+        unnamed_id += 1
+        return name
     }
 }

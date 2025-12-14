@@ -1,0 +1,49 @@
+package ir_structure
+
+import std.collection.*
+
+public class LayerdMap<K , V> where K <: Hashable & Equatable<K> {
+    var layers = ArrayList<HashMap<K, V>>()
+
+    public init() {
+        layers.add(HashMap<K, V>())
+    }
+
+    func peek_layer() : HashMap<K, V> {
+        layers[layers.size - 1]
+    }
+
+    public func push_layer() {
+        layers.add(HashMap<K, V>())
+    }
+
+    public func pop_layer() {
+        layers.remove(at: layers.size - 1)
+    }
+
+    public func add(key: K, value: V) {
+        peek_layer().add(key, value)
+    }
+    
+    public func contains(key: K) : Bool {
+        for (i in (layers.size - 1) ..= 0 : -1) {
+            if (layers.get(i).getOrThrow().contains(key)) {
+                return true
+            }
+        }
+        return false
+    }
+    public func top_contains(key: K) : Bool {
+        peek_layer().contains(key)
+    }
+
+    public func get(key: K) : Option<V> {
+        for (i in (layers.size - 1) ..= 0 : -1) {
+            let layer = layers.get(i).getOrThrow()
+            if (layer.contains(key)) {
+                return Some(layer.get(key).getOrThrow())
+            }
+        }
+        return None
+    }
+}
