@@ -88,3 +88,26 @@ func parse_file(fp: Path) {
         println("Some error occurs! Parse finished.")
     }
 }
+
+func sa_file(fp: Path) {
+    let out_path = change_ext(fp, ".ast")
+    let str = file_data(fp)
+
+    println("Parsing file: ${fp}")
+    println("Output file : ${out_path}")
+    
+    let lexer = Lexer(fp.toString())
+    let tks = lexer.tokenize(str.iterator().map({u => Rune(u)})).toArray()
+    
+    if (! check_tok_error(tks)) {
+        return 
+    }
+
+    let parser = Parser(tks, file_path: fp.toString())
+    let ast = parser.expect_stmt_list()
+    if (let Some(v) <- ast) {
+        let a_parser = AnnotatedParser()
+        a_parser.add_unit(v)
+        a_parser.annotate()
+    }
+}

@@ -178,8 +178,8 @@ public enum BinaryOpType {
 }
 public class BinaryExpr {
     public let op : BinaryOpType;
-    public let lhs : ExprStmt;
-    public let rhs : ExprStmt;
+    public var lhs : ExprStmt;
+    public var rhs : ExprStmt;
     public let span : Spce;
 
     public init(op: BinaryOpType, lhs: ExprStmt, rhs: ExprStmt, span: Spce) {

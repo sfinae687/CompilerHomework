@@ -252,6 +252,7 @@ public class AnnotatedParser {
         let chd_ty = chd_an.expr_type
 
         let cid = ctx.get_id()
+        e.span.node_id = cid
         match (e.op) {
             case Postive | Negative | LogicNot =>
                 if (!is_integer(chd_ty)) {
@@ -299,6 +300,7 @@ public class AnnotatedParser {
         let rhs_ty = rhs_an.expr_type
 
         let cid = ctx.get_id()
+        e.span.node_id = cid
 
         func arithmetical_expr() : (ExprStmt, Int64) {
             if (! (is_integer(lhs_ty) && is_integer(rhs_ty))) {
@@ -307,12 +309,16 @@ public class AnnotatedParser {
             }
 
             let common_ty = integral_common_type(lhs_ty, rhs_ty)
-            let (lhs, lhs_id) = try_cast(lhs, common_ty)
-            let (rhs, rhs_id) = try_cast(rhs, common_ty)
-            if (lhs_id == -1 || rhs_id == -1) {
+            let (nlhs, nlhs_id) = try_cast(lhs, common_ty)
+            let (nrhs, nrhs_id) = try_cast(rhs, common_ty)
+            if (nlhs_id == -1 || nrhs_id == -1) {
                 return (Binary(e), -1)
             }
-
+            e.lhs = nlhs
+            e.rhs = nrhs
+            
+            let ea = ExprAnnotation(common_ty)
+            ctx.expr_annotations.add(cid, ea)
             return (Binary(e), cid)
         }
 
@@ -396,6 +402,7 @@ public class AnnotatedParser {
 
         let vd = variable_table.get(e.name).getOrThrow()
         let cid = ctx.get_id()
+        e.span.node_id = cid
         let rty = vd.var_ty.getOrThrow()
         let ea = if (let Some(aty) <- (rty as ArrayType)) {
             ExprAnnotation(PointerType(aty.element_type))
@@ -439,6 +446,7 @@ public class AnnotatedParser {
             }
 
             let cid = ctx.get_id()
+            e.span.node_id = cid
             let ret_ty = fd.ret_type
             let ea = ExprAnnotation(ret_ty)
             ctx.expr_annotations.add(cid, ea)
@@ -451,6 +459,7 @@ public class AnnotatedParser {
 
     func annotate_expr(e: NumberLiteralExpr) : (ExprStmt, Int64) {
         let cid = ctx.get_id()
+        e.span.node_id = cid
         let ea = ExprAnnotation(int_type)
         ctx.expr_annotations.add(cid, ea)
         return (NumberLiteral(e), cid)
@@ -458,6 +467,7 @@ public class AnnotatedParser {
     func annotate_expr(e: StringLiteralExpr) : (ExprStmt, Int64) {
         let content = e.val 
         let cid = ctx.get_id()
+        e.span.node_id = cid
         let vd = get_unnamed_var(content)
         let ea = ExprAnnotation(PointerType(byte_type))
 
@@ -486,6 +496,7 @@ public class AnnotatedParser {
 
         if (let Some(at) <- (arr_ty as PointerType)) {
             let cid = ctx.get_id()
+            e.span.node_id = cid
             let ea = ExprAnnotation(at.base_type)
             ctx.expr_annotations.add(cid, ea)
             return (Index(e), cid)
@@ -514,6 +525,7 @@ public class AnnotatedParser {
         }
 
         let cid = ctx.get_id()
+        e.span.node_id = cid
         let ea = ExprAnnotation(void_type) // TODO 控制流表达式的分析
         ctx.expr_annotations.add(cid, ea)
         return (If(e), cid)
@@ -541,6 +553,7 @@ public class AnnotatedParser {
 
         annotate_block(e.body)
         let cid = ctx.get_id()
+        e.span.node_id = cid
         let ea = ExprAnnotation(void_type) // TODO 控制流表达式的分析
         ctx.expr_annotations.add(cid, ea)
         ctx.expr_ref_table.add(cid, vd)
@@ -562,6 +575,7 @@ public class AnnotatedParser {
         annotate_block(e.body)
 
         let cid = ctx.get_id()
+        e.span.node_id = cid
         let ea = ExprAnnotation(void_type) // TODO 控制流表达式的分析
         ctx.expr_annotations.add(cid, ea)
         return (While(e), cid)
@@ -594,6 +608,7 @@ public class AnnotatedParser {
         }
 
         let cid = ctx.get_id()
+        e.span.node_id = cid
         let ea = ExprAnnotation(void_type)
         ctx.expr_annotations.add(cid, ea)
         return (Return(e), cid)
@@ -638,6 +653,7 @@ public class AnnotatedParser {
                     (Cast(ToSigned, cur_nd, get_span(cur_nd)), to_signed(ety))
                 }
                 let cid = ctx.get_id()
+                get_span(nxt_nd).node_id = cid
                 let ea = ExprAnnotation(nxt_ty)
                 ctx.expr_annotations.add(cid, ea)
                 cur_nd = nxt_nd
@@ -651,6 +667,7 @@ public class AnnotatedParser {
                     Cast(UnsignedEp, cur_nd, get_span(cur_nd))
                 }
                 let cid = ctx.get_id()
+                get_span(cur_nd).node_id = cid
                 let ea = ExprAnnotation(to)
                 ctx.expr_annotations.add(cid, ea)
             }

@@ -7,17 +7,19 @@ import std.collection.*
 let art_opt_sp = [
     Short(r'd', RequiredValue),
     Long("lex", NoValue),
-    Long("ast", NoValue)
+    Long("ast", NoValue),
+    Long("sa", NoValue)
 ]
 
 enum compile_stage {
     | ps_lex
     | ps_parse
+    | ps_sa
 }
 
 main(arg: Array<String>) {
     var input_path = ArrayList<Path>()
-    var pst : (Path)->Unit = parse_file
+    var pst : (Path)->Unit = sa_file
     input_path.add(Path("/home/ll06/info/CST-2025/example/type_test1.cj"))
 
     let p_opt = parseArguments(arg, art_opt_sp)
@@ -47,6 +49,9 @@ main(arg: Array<String>) {
     }
     if (p_opt.options.contains("ast")) {
         pst = parse_file
+    }
+    if (p_opt.options.contains("sa")) {
+        pst = sa_file
     }
 
     for (pi in p_opt.nonOptions) {
