@@ -224,6 +224,13 @@ public class AnnotatedParser {
         
         annotate_block(f.body)
 
+        let vsz = max_variable_area_size
+        let layout = FrameLayout(vsz, UInt64(param_offset))
+        let fa = FuncAnnotation(layout)
+        let cid = ctx.get_id()
+        f.span.node_id = cid
+        ctx.func_annotations.add(cid, fa)
+
         current_function = None
         variable_table.pop_layer()
         sen.remove()

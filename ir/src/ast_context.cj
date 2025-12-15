@@ -199,13 +199,9 @@ public struct FrameLayout {
     public let stack_size : UInt64
     public let arg_size : UInt64
 
-    // 给定变量名/参数名到栈帧中偏移量的映射
-    public let var_offset : HashMap<Int64, Int64>
-
-    public init(stk_sz: UInt64, arg_sz: UInt64, vars: HashMap<Int64, Int64>) {
+    public init(stk_sz: UInt64, arg_sz: UInt64) {
         this.stack_size = stk_sz
         this.arg_size = arg_sz
-        this.var_offset = vars
     }
 }
 
