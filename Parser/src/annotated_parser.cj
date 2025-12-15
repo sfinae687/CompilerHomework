@@ -10,6 +10,9 @@ const InVar = 3
 
 // 语法树的语意分析转换器
 public class AnnotatedParser {
+    let log : Bool
+    var error_ct : Int64 = 0
+
     var ctx = ASTContext()
     var sen = ArrayStack<Int>()
     var stmt_lists = ArrayList<Stmt>()
@@ -23,12 +26,29 @@ public class AnnotatedParser {
 
     var current_function : ?FuncDecl = None
 
+    public init(log! : Bool = true) {
+        this.log = log
+    }
+
     func senerio() : Int {
         sen.peek().getOrThrow()
     }
 
     func panic_annotate(msg: String, spce: Spce) {
-        println("Error at ${spce.lin}:${spce.col}: ${msg}")
+        if (log) {
+            println("Error at ${spce.lin}:${spce.col}: ${msg}")
+        }
+        error_ct += 1
+    }
+
+    public prop error_count : Int64 {
+        get() {
+            error_ct
+        }
+    }
+
+    func mark_func_as_error(f: FuncDecl) {
+        ctx.func_table.remove(f.name)
     }
 
     func new_local() {
@@ -62,10 +82,10 @@ public class AnnotatedParser {
                         panic_annotate("Function '${f.name}' is already defined.", f.span)
                     } else {
                         ft.add(f.name, f)
-                        stmt_lists.add(Func(f))
                     }
                 case Expr(e) =>
                     panic_annotate("Expression statements are not allowed in global scope.", get_span(e))
+                    return 
             }
             stmt_lists.add(stmt)
         }
@@ -112,6 +132,7 @@ public class AnnotatedParser {
             v.var_ty = ctx.expr_annotations.get(id).map({ea=> ea.expr_type})
             if (v.var_ty.isNone() || v.var_ty.getOrThrow() == error_type) {
                 panic_annotate("Cannot infer type for variable '${v.var_name}'.", v.span)
+                v.var_ty = error_type
             }
         } else if (v.initial.isSome()) {
             let (nv, id) = annotate_expr(v.initial.getOrThrow())
@@ -633,7 +654,12 @@ public class AnnotatedParser {
     func try_integral_cast(e: ExprStmt, to: TypeBase) : (ExprStmt, Int64) {
         let eid = get_expr_id(e)
         let ety = ctx.expr_annotations.get(eid).getOrThrow().expr_type
-        if (ety.size > to.size) {
+
+        if (let NumberLiteral(iv) <- e) {
+            let new_an = ExprAnnotation(to)
+            ctx.expr_annotations.add(eid, new_an)
+            return (e, eid)
+        } else if (ety.size > to.size) {
             panic_annotate("Cannot cast from larger type '${ety.id}' to smaller type '${to.id}'.", get_span(e))
             return (e, -1)
         }

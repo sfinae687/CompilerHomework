@@ -3,6 +3,7 @@ package CompilerMain
 import std.fs.*
 import std.io.*
 import std.env.*
+import std.collection.*
 import Lexer.*
 import Parser.*
 import ir_structure.*
@@ -104,10 +105,30 @@ func sa_file(fp: Path) {
     }
 
     let parser = Parser(tks, file_path: fp.toString())
-    let ast = parser.expect_stmt_list()
+    let ast = parser.expect_unit()
+    let out_file = File(out_path, Write)
     if (let Some(v) <- ast) {
         let a_parser = AnnotatedParser()
         a_parser.add_unit(v)
-        a_parser.annotate()
+        let ctx = a_parser.annotate()
+
+        let out_st = ArrayList<Stmt>()
+        for (s in ctx.global_variable.values()) {
+            out_st.add(Var(s))
+        }
+        for (s in ctx.func_table.values()) {
+            out_st.add(Func(s))
+        }
+        for ((k, v) in ctx.unamed_static) {
+            println("Hint: Unnamed static at ${v.var_name}: ${k}")
+            out_st.add(Var(v))
+        }
+
+        if (a_parser.error_count > 0) {
+            println("Semantic analysis completed with ${a_parser.error_count} error(s).")
+        } else {
+            dump_ast(out_st, getStdOut(), context: ctx)
+            dump_ast(out_st, out_file, context: ctx)
+        }
     }
 }

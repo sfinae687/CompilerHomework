@@ -5,9 +5,11 @@ import std.io.*
 struct ast_format_context {
     var indent_ct : Int64 = 0
     var out : StringWriter<OutputStream>
+    let ctx : ?ASTContext 
 
-    public init(out: OutputStream) {
+    public init(out: OutputStream, ctx!: ?ASTContext = None) {
         this.out = StringWriter(out)
+        this.ctx = ctx
     }
 
     func new_layer() {
@@ -25,8 +27,8 @@ struct ast_format_context {
     }
 }
 
-public func dump_ast(e: Iterable<Stmt>, out: OutputStream) {
-    let cxt = ast_format_context(out);
+public func dump_ast(e: Iterable<Stmt>, out: OutputStream, context!: ?ASTContext = None) {
+    let cxt = ast_format_context(out, ctx: context);
 
     for (ei in e) {
         do_dump_ast(ei, cxt)
@@ -47,6 +49,19 @@ func do_dump_ast(e: Stmt, f: ast_format_context) {
     }
 }
 func do_dump_ast(e: VarDecl, f: ast_format_context) {
+
+    if (let Some(ctx) <- f.ctx) {
+        let vid = e.span.node_id
+        if (let Some(an) <- ctx.var_annotations.get(vid)) {
+            let lay = match (an.adr) {
+                case Some(StackFrame(off)) => "StackFrame Offset ${off}"
+                case Some(Absolute(addr)) => "Absolute Address ${addr}"
+                case _ => "No Address Info"
+            }
+            f.output("VAR ANNOTATION :: ADDR {${lay}}")
+        }
+    }
+
     let i = e.initial
     let output = StringBuilder()
     output.append("var {${e.var_name} ")
@@ -78,6 +93,17 @@ func do_dump_ast(e: FuncDecl, f: ast_format_context) {
     f.output("end function")
 }
 func do_dump_ast(e: ExprStmt, f: ast_format_context) : Unit {
+    if (let Some(ctx) <- f.ctx) {
+        let eid = get_expr_id(e)
+        if (let Some(an) <- ctx.expr_annotations.get(eid)) {
+            let ty = an.expr_type
+            f.output("EXPR :: Type {${ty.id}}")
+        }
+        if (let Some(ra) <- ctx.expr_ref_table.get(eid)) {
+            f.output("EXPR :: ReferenceTo {${ra.var_name}}")
+        }
+    }
+
     match (e) {
         case Binary(v) => do_dump_ast(v, f)
         case Unary(v) => do_dump_ast(v, f)

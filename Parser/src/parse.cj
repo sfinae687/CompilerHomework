@@ -52,6 +52,19 @@ public class Parser {
         return Spce(tk())
     }
 
+    public func expect_unit() : ?ArrayList<Stmt> {
+        let lst = expect_stmt_list()
+        if (! cur.isEmpty()) {
+            if (let EOF <- tk().ty) {
+                lst
+            } else {
+                assert_fail("unexpected token after parsing completed")
+                return None
+            }
+        }
+        lst
+    }
+
     public func expect_stmt_block() : ?StmtBlock {
         let sp = tk_spce()
 

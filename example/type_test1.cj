@@ -12,4 +12,8 @@ main() {
     // cdecl 对此的输出 ：
     // declare v6 as array 12 of pointer to array 12 of pointer to int
     let v6 : int *(*[12])[12]
+
+    let v7 = v6[10]
+    let v8 = *v6
+    let v9 = &v8
 }
