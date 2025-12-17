@@ -18,7 +18,11 @@ func file_data(p: Path) : String {
 }
 
 func change_ext(fp: Path, e: String) : Path {
-    let pp = fp.parent
+    let pp = if (fp.parent.isEmpty()) {
+        Path(".")
+    } else {
+        fp.parent
+    }
     let out_name = fp.fileNameWithoutExtension + e
     pp.join(out_name)
 }
