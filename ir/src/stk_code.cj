@@ -2,9 +2,12 @@ package ir_structure
 
 import std.collection.*
 
+public type word = UInt32
+public type byte = UInt8
+
 public enum MemoryDescriptor <: ToString{
-    | FrameOffset(Int64)
-    | Address(UInt64)
+    | FrameOffset(Int32)
+    | Address(UInt32)
 
     public func toString() : String {
         match (this) {
@@ -16,8 +19,6 @@ public enum MemoryDescriptor <: ToString{
 }
 
 
-public type word = UInt32
-public type byte = UInt8
 
 public enum InstructionSize {
     | ByteSz
@@ -93,14 +94,14 @@ public enum StackCode {
     | indirect_load(InstructionSize)
     | indirect_store(InstructionSize)
 
-    | stack_expand(UInt64)
-    | stack_shrink(UInt64)
+    | stack_expand(word)
+    | stack_shrink(word)
 
     // 调试特性
 
-    | bounded_mark(MemoryDescriptor, UInt64)
-    | bounded_stack_expand(UInt64)
-    | bounded_stack_shrink(UInt64)
+    | bounded_mark(MemoryDescriptor, word)
+    | bounded_stack_expand(word)
+    | bounded_stack_shrink(word)
 
     // 伪命令
 

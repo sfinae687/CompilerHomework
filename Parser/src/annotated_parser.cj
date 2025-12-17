@@ -19,10 +19,10 @@ public class AnnotatedParser {
 
     var variable_table = LayerdMap<String, VarDecl>()
 
-    var global_offset : UInt64 = 0
-    var local_offset = Int64(inital_local_offset)
-    var max_variable_area_size = UInt64(0)
-    var local_offset_stk = ArrayStack<Int64>()
+    var global_offset : UInt32 = 0
+    var local_offset = Int32(inital_local_offset)
+    var max_variable_area_size = UInt32(0)
+    var local_offset_stk = ArrayStack<Int32>()
 
     var current_function : ?FuncDecl = None
 
@@ -58,7 +58,7 @@ public class AnnotatedParser {
         local_offset_stk.add(local_offset)
     }
     func pop_local() {
-        max_variable_area_size = max(max_variable_area_size, UInt64(local_offset)-UInt64(inital_local_offset))
+        max_variable_area_size = max(max_variable_area_size, UInt32(local_offset)-UInt32(inital_local_offset))
         local_offset = local_offset_stk.remove().getOrThrow()
     }
 
@@ -153,7 +153,7 @@ public class AnnotatedParser {
 
             var_an.adr = AddressNote.Absolute(global_offset)
 
-            global_offset += blk_sz
+            global_offset += UInt32(blk_sz)
             ctx.var_annotations.add(cid, var_an)
 
         } else if (cur_sen == InFunction) {
@@ -167,7 +167,7 @@ public class AnnotatedParser {
             let var_an = VarAnnotation()
             let vty = v.var_ty.getOrThrow()
             let vsz = vty.size
-            local_offset += Int64(vsz)
+            local_offset += Int32(vsz)
             var_an.adr = AddressNote.StackFrame(local_offset)
 
             ctx.var_annotations.add(cid, var_an)
@@ -190,7 +190,7 @@ public class AnnotatedParser {
         variable_table.push_layer()
         current_function = f
 
-        var param_offset = 0
+        var param_offset : Int32= 0
         for (pm in f.param) {
             if (variable_table.top_contains(pm.name)) {
                 panic_annotate("Parameter name '${pm.name}' is already defined in function '${f.name}'.", pm.span)
@@ -202,7 +202,7 @@ public class AnnotatedParser {
             let van = VarAnnotation()
             let vty = pm.ty
 
-            let vsz = Int64(if (vty is ArrayType) {
+            let vsz = Int32(if (vty is ArrayType) {
                 word_length
             } else {
                 vty.size
@@ -210,6 +210,7 @@ public class AnnotatedParser {
 
             param_offset -= vsz
             van.adr = AddressNote.StackFrame(param_offset)
+            vd.span.node_id = cid
 
             variable_table.add(pm.name, vd)
             ctx.var_annotations.add(cid, van)
@@ -225,7 +226,7 @@ public class AnnotatedParser {
         annotate_block(f.body)
 
         let vsz = max_variable_area_size
-        let layout = FrameLayout(vsz, UInt64(param_offset))
+        let layout = FrameLayout(vsz, UInt32(-param_offset))
         let fa = FuncAnnotation(layout)
         let cid = ctx.get_id()
         f.span.node_id = cid
@@ -722,7 +723,7 @@ public class AnnotatedParser {
         if (let Some(vd) <- ctx.unamed_static.get(t)) {
             return vd
         } else {
-            let sz = UInt64(t.size + 1)
+            let sz = UInt32(t.size + 1)
             let uname = ctx.get_unnamed()
             let vd = VarDecl(uname, None, true, Spce(-1, -1), var_ty: ArrayType(byte_type, sz));
             let cid = ctx.get_id()

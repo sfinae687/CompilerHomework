@@ -27,7 +27,7 @@ public class CodeGenerator {
                 case StaticString(vd, s) => return vd
             }
         }
-        func get_offset(v: GlobalDescriptor) : UInt64 {
+        func get_offset(v: GlobalDescriptor) : UInt32 {
             let ve = get_vd(v)
             let vid = ve.span.node_id
             let an = ctx.var_annotations.get(vid).getOrThrow()
@@ -40,13 +40,13 @@ public class CodeGenerator {
         
         let sz = gd.size
         let id = ArrayList<Int>(sz, {i=>i})
-        let offset = ArrayList<UInt64>(sz, {
+        let offset = ArrayList<UInt32>(sz, {
             i => get_offset(gd[i])
         })
 
         sort<Int>(id, lessThan: {a, b => offset[a] < offset[b] })
 
-        var global_off : UInt64 = 0
+        var global_off : UInt32 = 0
         for (i in 0..sz) {
             let idx = id[i]
             let cur_off = offset[idx]
@@ -61,7 +61,7 @@ public class CodeGenerator {
                 case GlobalVariable(_) =>
                     if (cur_off > global_off) {
                         let gap = cur_off - global_off
-                        fg.add_instruction(bounded_stack_expand(gap))
+                        fg.add_instruction(bounded_stack_expand(UInt32(gap)))
                     }
 
                     if (let Some(init_expr) <- vd.initial) {
@@ -71,7 +71,7 @@ public class CodeGenerator {
                 case StaticString(_, s) =>
                     if (cur_off > global_off) {
                         let gap = cur_off - global_off
-                        fg.add_instruction(bounded_stack_expand(gap))
+                        fg.add_instruction(bounded_stack_expand(UInt32(gap)))
                     }
                     for (ch in s) {
                         fg.add_instruction([
@@ -266,12 +266,12 @@ public class CodeGenerator {
 
         let fg = StackCodeFragment()
         fg.add_instruction([
-            stack_expand(word_sz.length())
+            stack_expand(UInt32(word_sz.length()))
         ])
 
         fg.append(generate_call(e.arg, label(fn_name), ret_sz: word_sz))
         fg.add_instruction([
-            stack_shrink(layout.arg_size)
+            stack_shrink(UInt32(layout.arg_size))
         ])
         return fg
     }
@@ -474,12 +474,12 @@ public class CodeGenerator {
             case StackFrame(off) => 
                 fg.add_instruction([
                     load_frame_offset,
-                    loadiw(UInt32(off)),
+                    loadiw(word_cast(off)),
                     add(WordSz)
                 ])
             case Absolute(addr) =>
                 fg.add_instruction([
-                    loadiw(UInt32(addr))
+                    loadiw(addr)
                 ])
         }
         fg

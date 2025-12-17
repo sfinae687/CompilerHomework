@@ -610,7 +610,7 @@ public class Parser {
                         assert_fail("expect ']'")
                         return none_ret
                     }
-                    stk.add(type_component.Array(sz_expr))
+                    stk.add(type_component.Array(UInt32(sz_expr)))
                 case paren_open =>
                     advance()
                     if (let None <- top_wrapper) {
@@ -641,5 +641,5 @@ public class Parser {
 enum type_component {
     | Base(TypeBase)
     | Pointer
-    | Array(UInt64)
+    | Array(UInt32)
 }

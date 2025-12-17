@@ -62,21 +62,21 @@ public class PointerType <: TypeBase {
 
 public class ArrayType <: TypeBase {
     public let element_type : TypeBase
-    public let length : UInt64
+    public let length : UInt32
 
-    public init(element_type: TypeBase, length: UInt64) {
+    public init(element_type: TypeBase, length: UInt32) {
         this.element_type = element_type
         this.length = length
     }
 
     public override prop size : UInt64 {
         get() {
-            return element_size * this.length
+            return UInt64(element_size * this.length)
         }
     }
-    public prop element_size : UInt64 {
+    public prop element_size : UInt32 {
         get() {
-            return this.element_type.size
+            return UInt32(this.element_type.size)
         }
     }
 
@@ -198,10 +198,10 @@ public func array_decay(t: TypeBase) : TypeBase {
 public const inital_local_offset = word_length * 4
 
 public struct FrameLayout {
-    public let stack_size : UInt64
-    public let arg_size : UInt64
+    public let stack_size : UInt32
+    public let arg_size : UInt32
 
-    public init(stk_sz: UInt64, arg_sz: UInt64) {
+    public init(stk_sz: UInt32, arg_sz: UInt32) {
         this.stack_size = stk_sz
         this.arg_size = arg_sz
     }
@@ -218,8 +218,8 @@ public struct FuncAnnotation {
 }
 
 public enum AddressNote {
-    | StackFrame(Int64)
-    | Absolute(UInt64)
+    | StackFrame(Int32)
+    | Absolute(UInt32)
 }
 
 public class VarAnnotation {

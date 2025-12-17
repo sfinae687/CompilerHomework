@@ -1,0 +1,35 @@
+loadiw 0
+call Label::main
+foo: 
+stack_expand 0
+load_frame_offset 
+load_frame_offset 
+loadiw 4294967291
+addw 
+indirect_loadw 
+loadiw 1
+addw 
+indirect_storew 
+ret 
+panic 
+main: 
+stack_expand 8
+load_frame_offset 
+loadiw 20
+addw 
+loadiw 60
+indirect_storew 
+load_frame_offset 
+loadiw 24
+addw 
+stack_expand 4
+load_frame_offset 
+loadiw 20
+addw 
+load_stack_offset 
+loadiw 20
+subw 
+call Label::foo
+stack_shrink 4
+indirect_storew 
+panic 
