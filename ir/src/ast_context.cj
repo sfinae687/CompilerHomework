@@ -185,7 +185,7 @@ public func array_decay(t: TypeBase) : TypeBase {
  * 栈顶寄存器指向下一个存放位置
  * 栈框寄存器指向当前栈帧的底部（返回地址）
  * 
- * | 参数 | 返回地址 | 上下文 | 变量 | 临时区和后续调用
+ * | 参数 | 返回值地址 | 返回地址 | 上下文 2w | 变量 | 临时区和后续调用
  * 参数列表中靠后的参数位于低地址
 
  * 调用约定
@@ -194,6 +194,8 @@ public func array_decay(t: TypeBase) : TypeBase {
  * 被调方构建堆栈其余部分, 弹出参数外的其他部分。
  *
 */
+
+public const inital_local_offset = word_length * 4
 
 public struct FrameLayout {
     public let stack_size : UInt64
@@ -269,4 +271,29 @@ public class ASTContext {
         unnamed_id += 1
         return name
     }
+
+    public func get_var_annotation(v: VarDecl) : ?VarAnnotation {
+        let vid = v.span.node_id
+        let an = var_annotations.get(vid)
+        return an
+    }
+
+    public func get_expr_size(e: ExprStmt) : ?UInt64 {
+        let eid = get_expr_id(e)
+        let an = expr_annotations.get(eid)
+        return an.flatMap({a => a.expr_type.size})
+    }
+
+    public func get_expr_ty(e: ExprStmt) : TypeBase{
+        let eid = get_expr_id(e)
+        let an = expr_annotations.get(eid).getOrThrow()
+        return an.expr_type
+    }
+
+    public func get_layout(e: FuncDecl) : ?FrameLayout {
+        let fid = e.span.node_id
+        let an = func_annotations.get(fid)
+        return an.flatMap({a => a.layout})
+    }
+
 }

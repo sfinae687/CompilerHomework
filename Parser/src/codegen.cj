@@ -1,1 +1,534 @@
 package Parser
+
+import ir_structure.*
+import std.collection.*
+import std.sort.*
+import std.convert.*
+
+enum GlobalDescriptor {
+    | GlobalVariable(VarDecl)
+    | StaticString(VarDecl, String)
+}
+type GlobalList = ArrayList<GlobalDescriptor>
+
+public class CodeGenerator {
+    
+    let ctx : ASTContext
+
+    public init(c: ASTContext) {
+        ctx = c
+    }
+
+    func entry_point(gd: GlobalList) : StackCodeFragment {
+        var fg = StackCodeFragment()
+        func get_vd(v: GlobalDescriptor) : VarDecl {
+            match (v) {
+                case GlobalVariable(vd) => return vd
+                case StaticString(vd, s) => return vd
+            }
+        }
+        func get_offset(v: GlobalDescriptor) : UInt64 {
+            let ve = get_vd(v)
+            let vid = ve.span.node_id
+            let an = ctx.var_annotations.get(vid).getOrThrow()
+            match (an.adr) {
+                case Some(Absolute(addr)) => return addr
+                case _ =>
+                    throw UnexeceptedType("Global variable ${ve.var_name} does not have an absolute address assigned.")
+            }
+        }
+        
+        let sz = gd.size
+        let id = ArrayList<Int>(sz)
+        let offset = ArrayList<UInt64>(sz)
+
+        for (i in 0..sz) {
+            id[i] = i
+            offset[i] = get_offset(gd[i])
+        }
+        sort<Int>(id, lessThan: {a, b => offset[a] < offset[b]})
+
+        var global_off : UInt64 = 0
+        for (i in 0..sz) {
+            let idx = id[i]
+            let cur_off = offset[idx]
+            let gld = gd[idx]
+            let vd = get_vd(gld)
+            let vsz = vd.var_ty.getOrThrow().size
+
+            if (cur_off < global_off) {
+                throw UnexeceptedType("Global variable ${vd.var_name} has overlapping address at ${cur_off}.")
+            }
+            match (gld) {
+                case GlobalVariable(_) =>
+                    if (cur_off > global_off) {
+                        let gap = cur_off - global_off
+                        fg.add_instruction(bounded_stack_expand(gap))
+                    }
+
+                    if (let Some(init_expr) <- vd.initial) {
+                        fg.append(value_decay(init_expr))
+                    }
+                    global_off += global_off
+                case StaticString(_, s) =>
+                    if (cur_off > global_off) {
+                        let gap = cur_off - global_off
+                        fg.add_instruction(bounded_stack_expand(gap))
+                    }
+                    for (ch in s) {
+                        fg.add_instruction([
+                            loadi(ch)
+                        ])
+                        global_off += 1
+                    }
+                    // Null terminator
+                    fg.add_instruction([
+                        loadi(UInt8(0))
+                    ])
+                    global_off += 1
+            }
+        }
+        fg
+    }
+
+    public func generate() : StackCodeFragment {
+        let global_vars = GlobalList()
+        for (v in ctx.global_variable.values()) {
+            global_vars.add(GlobalVariable(v))
+        }
+        for ((k, v) in ctx.unamed_static) {
+            global_vars.add(StaticString(v, k))
+        }
+
+        let fg = StackCodeFragment()
+        fg.append(entry_point(global_vars))
+        
+        fg.append(generate_call([], instruction_address.label("main")))
+
+        return fg
+    }
+
+    func generate(e: FuncDecl) : StackCodeFragment {
+        let fg = StackCodeFragment()
+        let layout = ctx.get_layout(e).getOrThrow()
+        let fn_name = e.name
+
+        fg.add_instruction([
+            label(fn_name),
+            stack_expand(layout.stack_size)
+        ])
+
+        fg.append(generate(e.body))
+
+        fg.add_instruction([panic])
+
+        fg
+    }
+    func generate(e: StmtBlock) : StackCodeFragment {
+        let fg = StackCodeFragment()
+        for (st in e.lst) {
+            fg.append(generate(st))
+        }
+        fg
+    }
+
+    func generate(e: Stmt) : StackCodeFragment {
+        match (e) {
+            case Var(v) => return generate(v)
+            case Func(v) => return generate(v)
+            case Expr(v) => return generate(v)
+        }
+    }
+
+    func generate(e: VarDecl) : StackCodeFragment {
+        let fg = StackCodeFragment()
+
+        if (let Some(ie) <- e.initial) {
+            fg.append(get_address(e))
+            fg.append(value_decay(ie))
+            fg.add_instruction([
+                indirect_store(var_inst_sz(e))
+            ])
+        } else {
+            return StackCodeFragment()
+        }
+        fg
+    }
+
+
+    func generate(e: ExprStmt) : StackCodeFragment {
+        match (e) {
+            case Binary(v) => generate(v)
+            case Unary(v) => generate(v)
+            case Call(v) => generate(v)
+            case Index(v) => generate(v)
+            case NumberLiteral(v) => generate(v)
+            case StringLiteral(v) => generate(v)
+            case Ref(v) => generate(v)
+            case If(v) => generate(v)
+            case For(v) => generate(v)
+            case While(v) => generate(v)
+            case Return(v) => generate(v)
+            case Cast(t, e, s) => generate_cast(t, e)
+            case _ => throw UnexeceptedType("Expression type not implemented in codegen.")
+        }
+    }
+
+    func generate(e: BinaryExpr) : StackCodeFragment {
+        let fg = StackCodeFragment()
+        match (e.op) {
+            case Assign =>
+                fg.append(generate(e.lhs))
+                fg.append(value_decay(e.rhs))
+                fg.add_instruction([
+                    indirect_store(ty_inst_sz(ctx.get_expr_ty(e.lhs)))
+                ])
+                // TODO 
+                return fg
+            case _ =>
+                fg.append(value_decay(e.lhs))
+                fg.append(value_decay(e.rhs))
+        }
+        let wors_sz = ty_inst_sz(ctx.get_expr_ty(Binary(e)))
+        match (e.op) {
+            case Add =>
+                fg.add_instruction([add(wors_sz)])
+            case Sub =>
+                fg.add_instruction([sub(wors_sz)])
+            case Mul =>
+                fg.add_instruction([mult(wors_sz)])
+            case Div =>
+                fg.add_instruction([div(wors_sz)])
+            case Mod =>
+                fg.add_instruction([mod(wors_sz)])
+            case LogicEq =>
+                fg.add_instruction([eq(wors_sz)])
+            case NotEq =>
+                fg.add_instruction([neq(wors_sz)])
+            case Gt =>
+                fg.add_instruction([StackCode.gt(wors_sz)])
+            case Ge =>
+                fg.add_instruction([StackCode.ge(wors_sz)])
+            case Lt =>
+                fg.add_instruction([StackCode.lt(wors_sz)])
+            case Le =>
+                fg.add_instruction([StackCode.le(wors_sz)])
+            case _ =>
+                throw UnexeceptedType("Binary operator not implemented in codegen.")
+        }
+        return fg
+    }
+
+    func generate(e: UnaryExpr) : StackCodeFragment {
+        let fg = StackCodeFragment()
+        let word_sz = ty_inst_sz(ctx.get_expr_ty(Unary(e)))
+        match (e.op) {
+            case Postive => return value_decay(e.operand)
+            case Negative =>
+                match (word_sz) {
+                    case ByteSz =>
+                        fg.add_instruction([loadi(0)])
+                    case WordSz =>
+                        fg.add_instruction([loadiw(0)])
+                }
+                fg.append(value_decay(e.operand))
+                fg.add_instruction([StackCode.sub(word_sz)])
+                return fg
+            case LogicNot =>
+                fg.append(value_decay(e.operand))
+                fg.add_instruction([not(word_sz)])
+                return fg
+            case Dereference =>
+                fg.append(generate(e.operand))
+                return fg
+            case AddressOf =>
+                if (! is_lvalue(e.operand)) {
+                    throw UnexeceptedType("Operand of address-of operator is not an lvalue.")
+                }
+                fg.append(generate(e.operand))
+                return fg
+        }
+    }
+
+    func generate(e: CallExpr) : StackCodeFragment {
+        let fn_name = if (let Ref(v) <- e.name) {
+            v.name
+        } else {
+            throw UnexeceptedType("Function call expression's function name is not a reference.")
+        }
+
+        let fn_decl = ctx.func_table.get(fn_name).getOrThrow()
+        let func_ty = ctx.get_expr_ty(Call(e))
+        let word_sz = ty_inst_sz(func_ty)
+        let layout = ctx.get_layout(fn_decl).getOrThrow()
+
+        let fg = StackCodeFragment()
+        fg.add_instruction([
+            stack_expand(word_sz.length())
+        ])
+
+        fg.append(generate_call(e.arg, label(fn_name), ret_sz: word_sz))
+        fg.add_instruction([
+            stack_shrink(layout.arg_size)
+        ])
+        return fg
+    }
+
+    func generate(e: IndexExpr) : StackCodeFragment {
+        let fg = StackCodeFragment()
+        fg.append(generate(e.be))
+        fg.append(value_decay(e.index))
+        fg.add_instruction([
+            add(WordSz)
+        ])
+        return fg
+    }
+
+    func generate(e: NumberLiteralExpr) : StackCodeFragment {
+        let fg = StackCodeFragment()
+        let ty = ctx.get_expr_ty(NumberLiteral(e))
+        let value = UInt32.parse(e.num_str)
+
+        if (ty == byte_type || ty == sbyte_type) {
+            fg.add_instruction([
+                loadi(UInt8(value))
+            ])
+        } else {
+            fg.add_instruction([
+                loadiw(value)
+            ])
+        }
+        fg
+    }
+
+    func generate(e: StringLiteralExpr) : StackCodeFragment {
+        let fg = StackCodeFragment()
+        let ref = ctx.expr_ref_table.get(e.span.node_id).getOrThrow()
+        fg.append(get_address(ref))
+        fg
+    }
+
+    func generate(e: RefExpr) : StackCodeFragment {
+        let fg = StackCodeFragment()
+        let var_decl = ctx.expr_ref_table.get(e.span.node_id).getOrThrow()
+        fg.append(get_address(var_decl))
+        fg
+    }
+
+    func generate(e: IfExpr) : StackCodeFragment {
+        let fg = StackCodeFragment()
+        // let body_label = ctx.get_label()
+        let else_label = ctx.get_label()
+        let end_label = ctx.get_label()
+
+        fg.append(value_decay(e.cond))
+        fg.add_instruction([
+            brf(label(else_label))
+        ])
+
+        fg.append(generate(e.body))
+        fg.add_instruction([
+            br(label(end_label))
+        ])
+
+        fg.add_instruction([
+            label(else_label)
+        ])
+
+        if (let Some(else_body) <- e.else_body) {
+            fg.append(generate(else_body))
+        }
+
+        fg.add_instruction([
+            label(end_label)
+        ])
+        fg
+    }
+
+    func generate(e: ForExpr) : StackCodeFragment {
+        let fg = StackCodeFragment()
+        let rg_ty = if (let Some(r) <- (e.rg as RefExpr)) {
+            let r_ref = ctx.expr_ref_table.get(r.span.node_id).getOrThrow()
+            let r_ty = r_ref.var_ty.getOrThrow()
+            if (let Some(a) <- (r_ty as ArrayType)) {
+                a
+            } else {
+                throw UnexeceptedType("For loop range variable is not an array.")
+            }
+        } else {
+            throw UnexeceptedType("For loop range is not a reference.")
+        }
+
+        let rg_sz = rg_ty.size
+        let ele_sz = rg_ty.element_type.size
+
+        let start_label = ctx.get_label()
+        let body_label = ctx.get_label()
+        let end_label = ctx.get_label()
+
+        // TODO 大坑啊，大坑。。。。。。。
+
+        fg.append(get_address(e.var_decl.getOrThrow()))
+        fg.append(generate(e.rg))
+        fg.add_instruction([
+            indirect_store(WordSz)
+        ])
+
+        fg.add_instruction([
+            label(start_label)
+        ])
+        fg.append(get_address(e.var_decl.getOrThrow()))
+
+        fg.append(generate(e.rg), lab: start_label)
+        fg.append(get_address(e.var_decl.getOrThrow()))
+        fg.add_instruction([
+            StackCode.gt(WordSz),
+            brf(label(end_label))
+        ])
+
+        fg.append(generate(e.body))
+
+        fg.append(get_address(e.var_decl.getOrThrow()))
+        fg.add_instruction([
+            loadiw(UInt32(ele_sz)),
+            add(WordSz),
+            indirect_store(WordSz),
+            br(label(start_label))
+        ])
+
+        return fg
+    }
+
+    func generate(e: WhileExpr) : StackCodeFragment {
+        let fg = StackCodeFragment()
+        let start_label = ctx.get_label()
+        let end_label = ctx.get_label()
+
+        fg.add_instruction([
+            label(start_label)
+        ])
+        fg.append(value_decay(e.cond))
+        fg.add_instruction([
+            brf(label(end_label))
+        ])
+
+        fg.append(generate(e.body))
+        fg.add_instruction([
+            br(label(start_label)),
+            label(end_label)
+        ])
+        fg
+    }
+
+    func generate(e: ReturnExpr) : StackCodeFragment {
+        let fg = StackCodeFragment()
+        if (let Some(ret_expr) <- e.val) {
+            fg.add_instruction([
+                load_frame_offset
+            ])
+            fg.append(value_decay(ret_expr))
+            fg.add_instruction([
+                indirect_store(ty_inst_sz(ctx.get_expr_ty(ret_expr)))
+            ])
+        }
+        fg.add_instruction([
+            ret
+        ])
+        fg
+    }
+
+    func generate_cast(t: ExprCastType, e: ExprStmt) : StackCodeFragment {
+        let fg = StackCodeFragment()
+        fg.append(value_decay(e))
+        match (t) {
+            case SignedEp =>
+                fg.add_instruction([signed_expand])
+            case UnsignedEp =>
+                fg.add_instruction([expand])
+            case ToSigned | ToUnsigned =>
+                // No operation needed
+                ()
+        }
+        
+        fg
+    }
+
+    func value_decay(e: ExprStmt) : StackCodeFragment {
+        let fg = generate(e)
+        let ty = ctx.get_expr_ty(e)
+        if (is_lvalue(e)) {
+            fg.add_instruction([
+                indirect_load(ty_inst_sz(ty))
+            ])
+        }
+        fg
+    }
+
+    func get_address(e: VarDecl) : StackCodeFragment {
+        let fg = StackCodeFragment()
+        let an = ctx.get_var_annotation(e).getOrThrow()
+        let address_note = an.adr.getOrThrow()
+        match (address_note) {
+            case StackFrame(off) => 
+                fg.add_instruction([
+                    load_frame_offset,
+                    loadiw(UInt32(off)),
+                    add(WordSz)
+                ])
+            case Absolute(addr) =>
+                fg.add_instruction([
+                    loadiw(UInt32(addr))
+                ])
+        }
+        fg
+    }
+
+    func var_inst_sz(v: VarDecl) : InstructionSize {
+        let ty = v.var_ty.getOrThrow()
+        return ty_inst_sz(ty)
+    }
+    func ty_inst_sz(ty: TypeBase) : InstructionSize {
+
+        if (ty == byte_type || ty == sbyte_type) {
+            ByteSz
+        } else {
+            WordSz
+        }
+    }
+
+
+    func frame_offset(off: Int64) : StackCodeFragment {
+        let fg = StackCodeFragment()
+        fg.add_instruction([
+            load_frame_offset,
+            loadiw(UInt32(off))
+        ])
+        fg
+    }
+
+    func generate_call(args: Array<ExprStmt>, func_addr: instruction_address, ret_sz!: ?InstructionSize=None) : StackCodeFragment {
+        let fg = StackCodeFragment()
+        args.reverse()
+        var total_sz : UInt64 = 0
+        for (arg in args) {
+            fg.append(generate(arg))
+            total_sz += ctx.get_expr_size(arg).getOrThrow()
+        }
+
+        if (let Some(sz) <- ret_sz) {
+            fg.add_instruction([
+                load_stack_offset,
+                loadiw(UInt32(total_sz + word_length * sz.length())),
+                StackCode.sub(WordSz)
+            ])
+        } else {
+            fg.add_instruction([
+                loadiw(0)
+            ])
+        }
+
+        fg.add_instruction(call(func_addr))
+        return fg
+    }
+
+}

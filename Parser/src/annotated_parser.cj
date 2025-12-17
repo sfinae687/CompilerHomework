@@ -20,7 +20,7 @@ public class AnnotatedParser {
     var variable_table = LayerdMap<String, VarDecl>()
 
     var global_offset : UInt64 = 0
-    var local_offset = Int64(word_length * 3)
+    var local_offset = Int64(inital_local_offset)
     var max_variable_area_size = UInt64(0)
     var local_offset_stk = ArrayStack<Int64>()
 
@@ -561,6 +561,7 @@ public class AnnotatedParser {
 
     func annotate_expr(e: ForExpr) : (ExprStmt, Int64) {
         let vd : VarDecl
+        let ele_ty : TypeBase
         if (let Ref(re) <- e.rg) {
             let name = re.name
             if (! variable_table.contains(name)) {
@@ -569,7 +570,9 @@ public class AnnotatedParser {
             } else {
                 vd = variable_table.get(name).getOrThrow()
                 let vty = vd.var_ty.getOrThrow()
-                if (! (vty is ArrayType)) {
+                if (let Some(aty) <- (vty as ArrayType)) {
+                    ele_ty = aty.element_type
+                } else {
                     panic_annotate("Range variable '${name}' must be of array type.", e.span)
                     return (For(e), -1)
                 }
@@ -578,6 +581,13 @@ public class AnnotatedParser {
             panic_annotate("Range expression in for-statement must be a direct reference.", e.span)
             return (For(e), -1)
         }
+
+        // 为循环变量添加一个声明
+        // 这里将其实现为指针类型，因为数组赋值在目前结构下难以实现
+        // TODO 如果实现了数组赋值相关的内容，请更改这里
+        let nvd = VarDecl(e.var_name, None, false, e.span, var_ty: PointerType(ele_ty), is_param: false)
+        e.var_decl = nvd
+        annotate_var(nvd)
 
         annotate_block(e.body)
         let cid = ctx.get_id()

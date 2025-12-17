@@ -297,6 +297,7 @@ public class IfExpr {
 }
 public class ForExpr {
     public let var_name : String
+    public var var_decl : ? VarDecl = None
     public let rg : ExprStmt
     public let body : StmtBlock
     public let span : Spce

@@ -1,1 +1,286 @@
 package ir_structure
+
+import std.collection.*
+
+public enum MemoryDescriptor <: ToString{
+    | FrameOffset(Int64)
+    | Address(UInt64)
+
+    public func toString() : String {
+        match (this) {
+            case FrameOffset(off) => "$${off})"
+            case Address(addr) => "#(${addr})"
+            // case Label(lab) => "Label::${lab}"
+        }
+    }
+}
+
+
+public type word = UInt32
+public type byte = UInt8
+
+public enum InstructionSize {
+    | ByteSz
+    | WordSz
+
+    public func length() : UInt64 {
+        match (this) {
+            case ByteSz => 1
+            case WordSz => 4
+        }
+    }
+}
+
+public enum instruction_address <: ToString{
+    | address(UInt64)
+    | label(String)
+
+    public func toString() : String {
+        match (this) {
+            case address(addr) => "#(${addr})"
+            case label(lab) => "Label::${lab}"
+        }
+    }
+}
+
+public enum StackCode {
+    | load(MemoryDescriptor, InstructionSize)
+
+    | loadi(byte)
+    | loadiw(word)
+
+    | store(MemoryDescriptor, InstructionSize)
+
+    | add(InstructionSize)
+    | sub(InstructionSize)
+    | mult(InstructionSize)
+    | div(InstructionSize)
+    | mod(InstructionSize)
+
+    | eq(InstructionSize)
+    | neq(InstructionSize)
+
+    | gt(InstructionSize)
+    | ge(InstructionSize)
+    | lt(InstructionSize)
+    | le(InstructionSize)
+
+    | and(InstructionSize)
+    | or(InstructionSize)
+    | not(InstructionSize)
+
+    | input(InstructionSize)
+    | output(InstructionSize)
+
+    | br(instruction_address)
+    | brf(instruction_address)
+
+    | halt
+    | panic
+
+    | call(instruction_address)
+    | ret
+
+
+    // 扩展命令
+
+    | signed_expand
+    | expand
+
+    | load_frame_offset
+    | load_stack_offset
+
+    | indirect_load(InstructionSize)
+    | indirect_store(InstructionSize)
+
+    | stack_expand(UInt64)
+    | stack_shrink(UInt64)
+
+    // 调试特性
+
+    | bounded_mark(MemoryDescriptor, UInt64)
+    | bounded_stack_expand(UInt64)
+    | bounded_stack_shrink(UInt64)
+
+    // 伪命令
+
+    | label(String)
+}
+
+public func instruction_name(i: StackCode) : String {
+    match (i) {
+        case load(_, ByteSz) => "loadb"
+        case load(_, WordSz) => "loadw"
+        case loadi(_) => "loadi"
+        case loadiw(_) => "loadiw"
+        case store(_, ByteSz) => "storeb"
+        case store(_, WordSz) => "storew"
+        case add(ByteSz) => "addb"
+        case add(WordSz) => "addw"
+        case sub(ByteSz) => "subb"
+        case sub(WordSz) => "subw"
+        case mult(ByteSz) => "multb"
+        case mult(WordSz) => "multw"
+        case div(ByteSz) => "divb"
+        case div(WordSz) => "divw"
+        case mod(ByteSz) => "modb"
+        case mod(WordSz) => "modw"
+        case eq(ByteSz) => "eqb"
+        case eq(WordSz) => "eqw"
+        case neq(ByteSz) => "neqb"
+        case neq(WordSz) => "neqw"
+        case gt(ByteSz) => "gtb"
+        case gt(WordSz) => "gtw"
+        case ge(ByteSz) => "geb"
+        case ge(WordSz) => "gew"
+        case lt(ByteSz) => "ltb"
+        case lt(WordSz) => "ltw"
+        case le(ByteSz) => "leb"
+        case le(WordSz) => "lew"
+        case and(_) => "and"
+        case or(_) => "or"
+        case not(_) => "not"
+        case input(ByteSz) => "inputb"
+        case input(WordSz) => "inputw"
+        case output(ByteSz) => "outputb"
+        case output(WordSz) => "outputw"
+        case br(_) => "br"
+        case brf(_) => "brf"
+        case halt => "halt"
+        case panic => "panic"
+        case call(_) => "call"
+        case ret => "ret"
+
+        case load_frame_offset => "load_frame_offset"
+        case load_stack_offset => "load_stack_offset"
+
+
+        case indirect_load(ByteSz) => "indirect_loadb"
+        case indirect_load(WordSz) => "indirect_loadw"
+        case indirect_store(ByteSz) => "indirect_storeb"
+        case indirect_store(WordSz) => "indirect_storew"
+
+        case stack_expand(_) => "stack_expand"
+        case stack_shrink(_) => "stack_shrink"
+
+        case bounded_stack_expand(_) => "bounded_stack_expand"
+        case bounded_stack_shrink(_) => "bounded_stack_shrink"
+        case bounded_mark(_, _) => "bounded_mark"
+
+        case label(l) => "${l}:"
+    }
+}
+
+public func instruction_text(i: StackCode) : String {
+    let nm = instruction_name(i)
+    "nm " + match (i) {
+        case load(md, _) => "${md}"
+        case loadi(v) => "${v}"
+        case loadiw(v) => "${v}"
+        case store(md, _) => "${md}"
+        case add(_) => ""
+        case sub(_) => ""
+        case mult(_) => ""
+        case div(_) => ""
+        case mod(_) => ""
+        case eq(_) => ""
+        case neq(_) => ""
+        case gt(_) => ""
+        case ge(_) => ""
+        case lt(_) => ""
+        case le(_) => ""
+        case and(_) => ""
+        case or(_) => ""
+        case not(_) => ""
+        case input(_) => ""
+        case output(_) => ""
+        case br(addr) => "${addr}"
+        case brf(addr) => "${addr}"
+        case halt => ""
+        case panic => ""
+        case call(addr) => "${addr}"
+        case ret => ""
+
+        case load_frame_offset => ""
+        case load_stack_offset => ""
+
+        case indirect_load(_) => ""
+        case indirect_store(_) => ""
+        case stack_expand(sz) => "${sz}"
+        case stack_shrink(sz) => "${sz}"
+
+        case bounded_stack_expand(sz) => "${sz}"
+        case bounded_stack_shrink(sz) => "${sz}"
+        case bounded_mark(md, sz) => "${md}, ${sz}"
+
+        case label(_) => ""
+    }
+}
+
+public func instruction_label_ref(i: StackCode) : ?String {
+    match (i) {
+        case br(label(lab)) => lab
+        case brf(label(lab)) => lab
+        case call(label(lab)) => lab
+        case _ => None
+    }
+}
+
+public class StackCodeFragment <: ToString{
+    public var instructions = ArrayList<StackCode>()
+
+    public init() {
+        
+    }
+
+    public func add_instruction(i: Collection<StackCode>, lab!: ?String = None) : Unit {
+        if (let Some(v) <- lab) {
+            instructions.add(label(v))
+        }
+        for (inst in i) {
+            instructions.add(inst)
+        }
+    }
+    public func add_instruction(i: StackCode, lab!: ?String = None) : Unit {
+        if (let Some(v) <- lab) {
+            instructions.add(label(v))
+        }
+        instructions.add(i)
+    }
+
+    public func append(oth: StackCodeFragment, lab! : ?String = None) {
+        add_instruction(oth.instructions, lab: lab)
+    }
+
+    public func is_label_closed() : Bool {
+        let labs = HashSet<String>()
+
+        for (i in instructions) { 
+            if (let label(v) <- i) {
+                labs.add(v)
+            }
+        }
+
+        for (i in instructions) {
+            if (let Some(v) <- instruction_label_ref(i)) {
+                if (! labs.contains(v)) {
+                    return false
+                }
+            }
+        }
+
+        return true
+    }
+
+    public func link() {
+
+    }
+
+    public func toString() : String {
+        let sb = StringBuilder()
+        for (inst in instructions) {
+            sb.append("${instruction_text(inst)}\n")
+        }
+        return sb.toString()
+    }
+}
