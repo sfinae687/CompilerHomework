@@ -19,7 +19,7 @@ public class AnnotatedParser {
 
     var variable_table = LayerdMap<String, VarDecl>()
 
-    var global_offset : UInt32 = 0
+    var global_offset : UInt32 = 2 // 0 和 1 留给了内存映射端口
     var local_offset = Int32(inital_local_offset)
     var max_variable_area_size = UInt32(0)
     var local_offset_stk = ArrayStack<Int32>()
