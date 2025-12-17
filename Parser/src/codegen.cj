@@ -245,7 +245,7 @@ public class CodeGenerator {
                 fg.add_instruction([not(word_sz)])
                 return fg
             case Dereference =>
-                fg.append(generate(e.operand))
+                fg.append(value_decay(e.operand))
                 return fg
             case AddressOf =>
                 if (! is_lvalue(e.operand)) {
