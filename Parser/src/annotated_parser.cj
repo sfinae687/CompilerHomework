@@ -691,9 +691,9 @@ public class AnnotatedParser {
             var cur_ty : TypeBase = ety
             if (! same_signed) {
                 let (nxt_nd, nxt_ty) = if (is_signed(to)) {
-                    (Cast(ToUnsigned, cur_nd, get_span(cur_nd)), to_unsigned(ety))
+                    (Cast(ToUnsigned, cur_nd, Spce(-1, -1)), to_unsigned(ety))
                 } else {
-                    (Cast(ToSigned, cur_nd, get_span(cur_nd)), to_signed(ety))
+                    (Cast(ToSigned, cur_nd, Spce(-1, -1)), to_signed(ety))
                 }
                 let cid = ctx.get_id()
                 get_span(nxt_nd).node_id = cid
@@ -733,6 +733,7 @@ public class AnnotatedParser {
             global_offset += sz
 
             ctx.unamed_static.add(t, vd)
+            vd.span.node_id = cid
             return vd
         }
     }

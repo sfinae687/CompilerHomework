@@ -154,6 +154,9 @@ public func instruction_name(i: StackCode) : String {
         case load_frame_offset => "load_frame_offset"
         case load_stack_offset => "load_stack_offset"
 
+        case signed_expand => "signed_expand"
+        case expand => "unsigned_expand"
+
 
         case indirect_load(ByteSz) => "indirect_loadb"
         case indirect_load(WordSz) => "indirect_loadw"
@@ -173,7 +176,7 @@ public func instruction_name(i: StackCode) : String {
 
 public func instruction_text(i: StackCode) : String {
     let nm = instruction_name(i)
-    "nm " + match (i) {
+    "${nm} " + match (i) {
         case load(md, _) => "${md}"
         case loadi(v) => "${v}"
         case loadiw(v) => "${v}"
@@ -203,6 +206,9 @@ public func instruction_text(i: StackCode) : String {
 
         case load_frame_offset => ""
         case load_stack_offset => ""
+        
+        case expand => ""
+        case signed_expand => ""
 
         case indirect_load(_) => ""
         case indirect_store(_) => ""

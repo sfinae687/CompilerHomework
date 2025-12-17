@@ -132,3 +132,38 @@ func sa_file(fp: Path) {
         }
     }
 }
+
+func gen_code_file(fp: Path) {
+    sa_file(fp)
+    let out_path = change_ext(fp, ".stk")
+    let str = file_data(fp)
+
+    println("Parsing file: ${fp}")
+    println("Output file : ${out_path}")
+    
+    let lexer = Lexer(fp.toString())
+    let tks = lexer.tokenize(str.iterator().map({u => Rune(u)})).toArray()
+    
+    if (! check_tok_error(tks)) {
+        return 
+    }
+
+    let parser = Parser(tks, file_path: fp.toString())
+    let ast = parser.expect_unit()
+    let out_file = File(out_path, Write)
+    if (let Some(v) <- ast) {
+        let a_parser = AnnotatedParser()
+        a_parser.add_unit(v)
+        let ctx = a_parser.annotate()
+
+        if (a_parser.error_count > 0) {
+            println("Semantic analysis completed with ${a_parser.error_count} error(s).")
+            return
+        }
+
+        let codegen = CodeGenerator(ctx)
+        let stk_code = codegen.generate()
+
+        print(stk_code.toString())  
+    }
+}

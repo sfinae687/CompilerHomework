@@ -36,6 +36,9 @@ public class LayerdMap<K , V> where K <: Hashable & Equatable<K> {
     public func top_contains(key: K) : Bool {
         peek_layer().contains(key)
     }
+    public func top_layer() : HashMap<K, V> {
+        peek_layer()
+    }
 
     public func get(key: K) : Option<V> {
         for (i in (layers.size - 1) ..= 0 : -1) {

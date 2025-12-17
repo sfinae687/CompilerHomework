@@ -150,7 +150,7 @@ public func get_span(e: ExprStmt) : Spce {
         case For(f) => f.span
         case While(w) => w.span
         case Return(r) => r.span
-        case Cast(_, ce, _) => get_span(ce)
+        case Cast(_, ce, sp) => sp
     }
 }
 public func get_expr_id(e: ExprStmt) : Int64 {

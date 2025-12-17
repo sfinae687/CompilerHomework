@@ -39,14 +39,12 @@ public class CodeGenerator {
         }
         
         let sz = gd.size
-        let id = ArrayList<Int>(sz)
-        let offset = ArrayList<UInt64>(sz)
+        let id = ArrayList<Int>(sz, {i=>i})
+        let offset = ArrayList<UInt64>(sz, {
+            i => get_offset(gd[i])
+        })
 
-        for (i in 0..sz) {
-            id[i] = i
-            offset[i] = get_offset(gd[i])
-        }
-        sort<Int>(id, lessThan: {a, b => offset[a] < offset[b]})
+        sort<Int>(id, lessThan: {a, b => offset[a] < offset[b] })
 
         var global_off : UInt64 = 0
         for (i in 0..sz) {
@@ -104,6 +102,10 @@ public class CodeGenerator {
         fg.append(entry_point(global_vars))
         
         fg.append(generate_call([], instruction_address.label("main")))
+
+        for (fn in ctx.func_table.values()) {
+            fg.append(generate(fn))
+        }
 
         return fg
     }
