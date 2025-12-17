@@ -1,0 +1,153 @@
+bounded_stack_expand 4
+loadiw 0
+indirect_loadw 
+loadiw 1
+addw 
+loadiw 0
+call Label::main
+print_signed: 
+stack_expand 4
+load_frame_offset 
+loadiw 20
+addw 
+loadiw 45
+indirect_storew 
+load_frame_offset 
+loadiw 4294967291
+addw 
+indirect_loadw 
+loadiw 0
+ltb 
+brf Label::L78
+loadiw 4
+load_frame_offset 
+loadiw 20
+addw 
+indirect_loadw 
+indirect_storeb 
+load_frame_offset 
+loadiw 4294967291
+addw 
+loadiw 0
+load_frame_offset 
+loadiw 4294967291
+addw 
+indirect_loadw 
+subw 
+indirect_storew 
+br Label::L79
+L78: 
+L79: 
+stack_expand 4
+load_frame_offset 
+loadiw 4294967291
+addw 
+load_stack_offset 
+loadiw 20
+subw 
+call Label::print_unsigned
+stack_shrink 4
+ret 
+panic 
+print_unsigned: 
+stack_expand 4
+load_frame_offset 
+loadiw 20
+addw 
+loadiw 48
+indirect_storew 
+load_frame_offset 
+loadiw 4294967291
+addw 
+indirect_loadw 
+loadiw 10
+geb 
+brf Label::L80
+stack_expand 4
+load_frame_offset 
+loadiw 4294967291
+addw 
+indirect_loadw 
+loadiw 10
+divw 
+load_stack_offset 
+loadiw 20
+subw 
+call Label::print_unsigned
+stack_shrink 4
+loadiw 4
+load_frame_offset 
+loadiw 20
+addw 
+indirect_loadw 
+load_frame_offset 
+loadiw 4294967291
+addw 
+indirect_loadw 
+loadiw 10
+modw 
+addw 
+indirect_storeb 
+br Label::L81
+L80: 
+load_frame_offset 
+loadiw 4294967291
+addw 
+indirect_loadw 
+loadiw 10
+ltb 
+brf Label::L82
+loadiw 4
+load_frame_offset 
+loadiw 20
+addw 
+indirect_loadw 
+load_frame_offset 
+loadiw 4294967291
+addw 
+indirect_loadw 
+addw 
+indirect_storeb 
+br Label::L83
+L82: 
+L83: 
+L81: 
+ret 
+panic 
+getchar: 
+stack_expand 0
+load_frame_offset 
+loadiw 0
+indirect_loadb 
+indirect_storeb 
+ret 
+panic 
+puts: 
+stack_expand 0
+L84: 
+load_frame_offset 
+loadiw 4294967291
+addw 
+indirect_loadb 
+loadiw 0
+neqb 
+brf Label::L85
+loadiw 4
+load_frame_offset 
+loadiw 4294967291
+addw 
+indirect_loadb 
+indirect_storeb 
+load_frame_offset 
+loadiw 4294967291
+addw 
+load_frame_offset 
+loadiw 4294967291
+addw 
+indirect_loadw 
+loadiw 1
+addw 
+indirect_storew 
+br Label::L84
+L85: 
+panic 

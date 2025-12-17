@@ -25,6 +25,7 @@ public class Lexer {
             let ci = str.next()
 
             if (ch == r'\n') {
+                tokens.add(token(token_type.breakline, lin, col, "\\n"))
                 col = 0
                 lin++
             }

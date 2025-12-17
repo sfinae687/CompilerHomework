@@ -52,6 +52,7 @@ public enum token_type {
     | key_sbyte
     | key_void
 
+    | breakline
     | EOF
 }
 
@@ -164,7 +165,9 @@ public func toString(tk: token_type) {
         case key_byte => "key_byte"
         case key_sbyte => "key_sbyte"
         case key_void => "key_void"
-        case EOF => "EOF"
+
+        case breakline => "[nl]"
+        case EOF => "[EOF]"
     }
 }
 

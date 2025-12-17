@@ -1,0 +1,33 @@
+loadi 87
+loadi 97
+loadi 110
+loadi 103
+loadi 32
+loadi 74
+loadi 105
+loadi 110
+loadi 121
+loadi 97
+loadi 110
+loadi 103
+loadi 0
+loadiw 0
+call Label::main
+main: 
+stack_expand 12
+load_frame_offset 
+loadiw 20
+addw 
+loadiw 0
+indirect_storew 
+load_frame_offset 
+loadiw 24
+addw 
+loadiw 114
+indirect_storew 
+load_frame_offset 
+loadiw 28
+addw 
+loadiw 2220232097
+indirect_storew 
+panic 

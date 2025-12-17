@@ -104,7 +104,7 @@ public class Parser {
     }
 
     public func expect_stmt() : ?Stmt {
-        while (let comment(_) <- tk().ty) {
+        while (let comment(_) | breakline <- tk().ty) {
             advance()
         }
 

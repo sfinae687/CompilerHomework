@@ -7,5 +7,5 @@ main() {
     } else {
         id = 0
     }
-    println("Hello ${name} ${id}")
+    // println("Hello ${name} ${id}")
 }
