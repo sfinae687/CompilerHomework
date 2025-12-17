@@ -1,0 +1,42 @@
+loadiw 0
+call #(2)
+main: 
+stack_expand 4
+load_frame_offset 
+loadiw 20
+addw 
+loadiw 1
+indirect_storew 
+load_frame_offset 
+loadiw 20
+addw 
+indirect_loadw 
+loadiw 1
+eqb 
+brf #(21)
+load_frame_offset 
+loadiw 20
+addw 
+loadiw 2
+indirect_storew 
+br #(35)
+L18: 
+load_frame_offset 
+loadiw 20
+addw 
+indirect_loadw 
+loadiw 2
+eqb 
+brf #(35)
+load_frame_offset 
+loadiw 20
+addw 
+indirect_loadw 
+loadiw 3
+eqb 
+br #(35)
+L20: 
+L21: 
+L19: 
+ret 
+panic 
