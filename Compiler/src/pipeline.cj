@@ -11,8 +11,9 @@ public const ps_lex = 0x1
 public const ps_parse = 0x2
 public const ps_sa = 0x4
 public const ps_gen = 0x8
+public const ps_link = 0x10
 
-public func process_file(fp: Array<Path>, stage: Int, final_file: String) {
+public func process_file(fp: Array<Path>, stage: Int, final_file: String) : ?StackCodeFragment {
     let sz = fp.size
 
 
@@ -40,7 +41,7 @@ public func process_file(fp: Array<Path>, stage: Int, final_file: String) {
     }
 
     if (ps_parse > stage) {
-        return
+        return None
     }
 
     let asts = ArrayList<ArrayList<Stmt>>()
@@ -54,7 +55,7 @@ public func process_file(fp: Array<Path>, stage: Int, final_file: String) {
             asts.add(v)
         } else {
             println("Some error occurs! Parse finished.")
-            return
+            return None
         }
     }
 
@@ -70,7 +71,7 @@ public func process_file(fp: Array<Path>, stage: Int, final_file: String) {
     }
 
     if (ps_sa > stage) {
-        return
+        return None
     }
 
     let a_parser = AnnotatedParser()
@@ -82,7 +83,7 @@ public func process_file(fp: Array<Path>, stage: Int, final_file: String) {
 
     if (a_parser.error_count > 0) {
         println("Semantic analysis completed with ${a_parser.error_count} error(s).")
-        return
+        return None
     }
 
     if ((stage & ps_sa) != 0) {
@@ -100,7 +101,7 @@ public func process_file(fp: Array<Path>, stage: Int, final_file: String) {
     }
 
     if (ps_gen > stage) {
-        return
+        return None
     }
 
     if ((stage & ps_gen) != 0) {
@@ -109,9 +110,13 @@ public func process_file(fp: Array<Path>, stage: Int, final_file: String) {
         let codegen = CodeGenerator(ctx)
         let stk_code = codegen.generate()
         println("STK Output file : ${out_path}")
-        stk_code.link()
+        if ((stage & ps_link) != 0) {
+            stk_code.link()
+        }
         let out_file = File(out_path, Write)
         out_file.write(stk_code.toString().toArray())
+        return stk_code
     }
 
+    return None
 }

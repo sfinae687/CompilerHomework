@@ -11,7 +11,8 @@ let art_opt_sp = [
     Long("lex", NoValue),
     Long("ast", NoValue),
     Long("sa", NoValue),
-    Long("gen", NoValue)
+    Long("gen", NoValue),
+    Long("link", NoValue)
 ]
 
 main(arg: Array<String>) {
@@ -52,7 +53,10 @@ main(arg: Array<String>) {
     if (p_opt.options.contains("gen")) {
         cs |= ps_gen
     }
-    if (cs == 0) {
+    if (p_opt.options.contains("link")) {
+        cs |= ps_link
+    }
+    if ((cs & 0xf) == 0) {
         cs |= ps_gen
     }
 
@@ -77,4 +81,5 @@ main(arg: Array<String>) {
 
 
     process_file(input_path.toArray(), cs, final_file)
+    return
 }
