@@ -102,6 +102,7 @@ public class CodeGenerator {
         fg.append(entry_point(global_vars))
         
         fg.append(generate_call([], instruction_address.label("main")))
+        fg.add_instruction([halt])
 
         for (fn in ctx.func_table.values()) {
             fg.append(generate(fn))

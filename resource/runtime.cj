@@ -32,4 +32,5 @@ func puts(str: byte*) {
         *out_port = *str
         str = str + 1
     }
+    return
 }

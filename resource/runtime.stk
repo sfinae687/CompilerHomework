@@ -1,5 +1,6 @@
-bounded_stack_expand 4
-loadiw 0
+bounded_stack_expand 2
+bounded_stack_expand 6
+loadiw 2
 indirect_loadw 
 loadiw 1
 addw 
@@ -19,7 +20,7 @@ indirect_loadw
 loadiw 0
 ltb 
 brf Label::L78
-loadiw 4
+loadiw 6
 load_frame_offset 
 loadiw 20
 addw 
@@ -75,7 +76,7 @@ loadiw 20
 subw 
 call Label::print_unsigned
 stack_shrink 4
-loadiw 4
+loadiw 6
 load_frame_offset 
 loadiw 20
 addw 
@@ -97,7 +98,7 @@ indirect_loadw
 loadiw 10
 ltb 
 brf Label::L82
-loadiw 4
+loadiw 6
 load_frame_offset 
 loadiw 20
 addw 
@@ -117,7 +118,7 @@ panic
 getchar: 
 stack_expand 0
 load_frame_offset 
-loadiw 0
+loadiw 2
 indirect_loadb 
 indirect_storeb 
 ret 
@@ -132,7 +133,7 @@ indirect_loadb
 loadiw 0
 neqb 
 brf Label::L85
-loadiw 4
+loadiw 6
 load_frame_offset 
 loadiw 4294967291
 addw 
