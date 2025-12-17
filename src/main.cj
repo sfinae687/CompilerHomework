@@ -3,6 +3,7 @@ package CompilerMain
 import std.fs.*
 import std.argopt.*
 import std.collection.*
+import CompilerPipeline.*
 
 let art_opt_sp = [
     Short(r'd', RequiredValue),
@@ -13,14 +14,8 @@ let art_opt_sp = [
     Long("gen", NoValue)
 ]
 
-const ps_lex = 0x1
-const ps_parse = 0x2
-const ps_sa = 0x4
-const ps_gen = 0x8
-
 main(arg: Array<String>) {
     var input_path = ArrayList<Path>()
-    var pst : (Path)->Unit = gen_code_file
     var cs = 0
 
     let p_opt = parseArguments(arg, art_opt_sp)
@@ -46,19 +41,15 @@ main(arg: Array<String>) {
     }
 
     if (p_opt.options.contains("lex")) {
-        pst = lex_file
         cs |= ps_lex
     }
     if (p_opt.options.contains("ast")) {
-        pst = parse_file
         cs |= ps_parse
     }
     if (p_opt.options.contains("sa")) {
-        pst = sa_file
         cs |= ps_sa
     }
     if (p_opt.options.contains("gen")) {
-        pst = gen_code_file
         cs |= ps_gen
     }
     if (cs == 0) {

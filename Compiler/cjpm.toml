@@ -1,0 +1,17 @@
+[package]
+  cjc-version = "1.0.3"
+  name = "CompilerPipeline"
+  description = "nothing here"
+  version = "1.0.0"
+  target-dir = ""
+  src-dir = ""
+  output-type = "static"
+  compile-option = ""
+  override-compile-option = ""
+  link-option = ""
+  package-configuration = {}
+
+[dependencies]
+  Lexer = { path="../Lexer" }
+  Parser = { path="../Parser" }
+  ir_structure = { path="../ir" }
