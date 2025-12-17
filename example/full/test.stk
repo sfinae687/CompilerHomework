@@ -12,7 +12,7 @@ loadi 110
 loadi 103
 loadi 0
 loadiw 0
-call Label::main
+call #(15)
 main: 
 stack_expand 12
 load_frame_offset 

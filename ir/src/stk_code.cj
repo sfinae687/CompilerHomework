@@ -232,6 +232,14 @@ public func instruction_label_ref(i: StackCode) : ?String {
         case _ => None
     }
 }
+public func instruction_label_locate(adr: UInt64, i: StackCode) : StackCode {
+    match (i) {
+        case br(_) => br(address(adr))
+        case brf(_) => brf(address(adr))
+        case call(_) => call(address(adr))
+        case _ => i
+    }
+}
 
 public class StackCodeFragment <: ToString{
     public var instructions = ArrayList<StackCode>()
@@ -280,6 +288,28 @@ public class StackCodeFragment <: ToString{
     }
 
     public func link() {
+        let labs = HashMap<String, UInt64>()
+
+        var pc : UInt64 = 0
+        for (i in instructions) {
+            if (let label(v) <- i) {
+                labs.add(v, pc)
+            } else {
+                pc = pc + 1
+            }
+        }
+
+        let sz = instructions.size
+        for (i in 0..sz) {
+            let inst = instructions[i]
+            if (let Some(lab) <- instruction_label_ref(inst)) {
+                if (let Some(addr) <- labs.get(lab)) {
+                    instructions[i] = instruction_label_locate(addr, inst)
+                } else {
+                    throw Exception("Unresolved label reference: ${lab}") 
+                }
+            }
+        }
 
     }
 

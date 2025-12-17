@@ -261,6 +261,7 @@ func process_file(fp: Array<Path>, stage: Int, final_file: String) {
         let codegen = CodeGenerator(ctx)
         println("STK Output file : ${out_path}")
         let stk_code = codegen.generate()
+        stk_code.link()
         let out_file = File(out_path, Write)
         out_file.write(stk_code.toString().toArray())
     }
