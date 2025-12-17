@@ -6,6 +6,7 @@ loadiw 1
 addw 
 loadiw 0
 call Label::main
+halt 
 print_signed: 
 stack_expand 4
 load_frame_offset 
@@ -19,7 +20,7 @@ addw
 indirect_loadw 
 loadiw 0
 ltb 
-brf Label::L78
+brf Label::L79
 loadiw 6
 load_frame_offset 
 loadiw 20
@@ -36,9 +37,9 @@ addw
 indirect_loadw 
 subw 
 indirect_storew 
-br Label::L79
-L78: 
+br Label::L80
 L79: 
+L80: 
 stack_expand 4
 load_frame_offset 
 loadiw 4294967291
@@ -63,7 +64,7 @@ addw
 indirect_loadw 
 loadiw 10
 geb 
-brf Label::L80
+brf Label::L81
 stack_expand 4
 load_frame_offset 
 loadiw 4294967291
@@ -89,15 +90,15 @@ loadiw 10
 modw 
 addw 
 indirect_storeb 
-br Label::L81
-L80: 
+br Label::L82
+L81: 
 load_frame_offset 
 loadiw 4294967291
 addw 
 indirect_loadw 
 loadiw 10
 ltb 
-brf Label::L82
+brf Label::L83
 loadiw 6
 load_frame_offset 
 loadiw 20
@@ -109,10 +110,10 @@ addw
 indirect_loadw 
 addw 
 indirect_storeb 
-br Label::L83
-L82: 
+br Label::L84
 L83: 
-L81: 
+L84: 
+L82: 
 ret 
 panic 
 getchar: 
@@ -125,14 +126,14 @@ ret
 panic 
 puts: 
 stack_expand 0
-L84: 
+L85: 
 load_frame_offset 
 loadiw 4294967291
 addw 
 indirect_loadb 
 loadiw 0
 neqb 
-brf Label::L85
+brf Label::L86
 loadiw 6
 load_frame_offset 
 loadiw 4294967291
@@ -149,6 +150,7 @@ indirect_loadw
 loadiw 1
 addw 
 indirect_storew 
-br Label::L84
-L85: 
+br Label::L85
+L86: 
+ret 
 panic 

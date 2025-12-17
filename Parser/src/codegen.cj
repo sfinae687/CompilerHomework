@@ -46,7 +46,7 @@ public class CodeGenerator {
 
         sort<Int>(id, lessThan: {a, b => offset[a] < offset[b] })
 
-        var global_off : UInt32 = 0
+        var global_off : UInt32 = 2
         for (i in 0..sz) {
             let idx = id[i]
             let cur_off = offset[idx]

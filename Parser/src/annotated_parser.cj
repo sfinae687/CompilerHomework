@@ -410,11 +410,13 @@ public class AnnotatedParser {
                 }
 
                 let common_ty = integral_common_type(lhs_ty, rhs_ty)
-                let (lhs, lhs_id) = try_cast(lhs, common_ty)
-                let (rhs, rhs_id) = try_cast(rhs, common_ty)
-                if (lhs_id == -1 || rhs_id == -1) {
+                let (nlhs, nlhs_id) = try_cast(lhs, common_ty)
+                let (nrhs, nrhs_id) = try_cast(rhs, common_ty)
+                if (nlhs_id == -1 || nrhs_id == -1) {
                     return (Binary(e), -1)
                 }
+                e.lhs = nlhs
+                e.rhs = nrhs
 
                 let res_ty = byte_type
                 let ea = ExprAnnotation(res_ty)
