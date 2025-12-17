@@ -14,6 +14,7 @@ type GlobalList = ArrayList<GlobalDescriptor>
 public class CodeGenerator {
     
     let ctx : ASTContext
+    var cur_fn : Option<FuncDecl> = None
 
     public init(c: ASTContext) {
         ctx = c
@@ -68,8 +69,19 @@ public class CodeGenerator {
                     ])
 
                     if (let Some(init_expr) <- vd.initial) {
-                        fg.append(value_decay(init_expr))
+                        fg.add_instruction([
+                            loadiw(cur_off)
+                        ])
+
+                        if (let Some(init_expr) <- vd.initial) {
+                            fg.append(value_decay(init_expr))
+                        }
+
+                        fg.add_instruction([
+                            indirect_store(var_inst_sz(vd))
+                        ])
                     }
+                    
                     global_off = cur_off + UInt32(vsz)
                 case StaticString(_, s) =>
                     if (cur_off > global_off) {
@@ -118,6 +130,7 @@ public class CodeGenerator {
         let fg = StackCodeFragment()
         let layout = ctx.get_layout(e).getOrThrow()
         let fn_name = e.name
+        cur_fn = e
 
         fg.add_instruction([
             label(fn_name),
@@ -133,16 +146,27 @@ public class CodeGenerator {
     func generate(e: StmtBlock) : StackCodeFragment {
         let fg = StackCodeFragment()
         for (st in e.lst) {
-            fg.append(generate(st))
+            fg.append(generate(st, expr_no_keep: true))
         }
         fg
     }
 
-    func generate(e: Stmt) : StackCodeFragment {
+    func generate(e: Stmt, expr_no_keep!: Bool = false) : StackCodeFragment {
         match (e) {
             case Var(v) => return generate(v)
             case Func(v) => return generate(v)
-            case Expr(v) => return generate(v)
+            case Expr(v) => 
+                let fg = generate(v)
+                if (expr_no_keep) {
+                    let ty = ctx.get_expr_ty(v)
+                    let sz = ty.size
+                    if (sz > 0) {
+                        fg.add_instruction([
+                            stack_shrink(UInt32(sz))
+                        ])
+                    }
+                }
+                return fg
         }
     }
 
@@ -196,6 +220,7 @@ public class CodeGenerator {
                 fg.append(value_decay(e.rhs))
         }
         let wors_sz = ty_inst_sz(ctx.get_expr_ty(Binary(e)))
+        let chd_sz = ty_inst_sz(ctx.get_expr_ty(e.lhs))
         match (e.op) {
             case Add =>
                 fg.add_instruction([add(wors_sz)])
@@ -208,17 +233,17 @@ public class CodeGenerator {
             case Mod =>
                 fg.add_instruction([mod(wors_sz)])
             case LogicEq =>
-                fg.add_instruction([eq(wors_sz)])
+                fg.add_instruction([eq(chd_sz)])
             case NotEq =>
-                fg.add_instruction([neq(wors_sz)])
+                fg.add_instruction([neq(chd_sz)])
             case Gt =>
-                fg.add_instruction([StackCode.gt(wors_sz)])
+                fg.add_instruction([StackCode.gt(chd_sz)])
             case Ge =>
-                fg.add_instruction([StackCode.ge(wors_sz)])
+                fg.add_instruction([StackCode.ge(chd_sz)])
             case Lt =>
-                fg.add_instruction([StackCode.lt(wors_sz)])
+                fg.add_instruction([StackCode.lt(chd_sz)])
             case Le =>
-                fg.add_instruction([StackCode.le(wors_sz)])
+                fg.add_instruction([StackCode.le(chd_sz)])
             case _ =>
                 throw UnexeceptedType("Binary operator not implemented in codegen.")
         }
@@ -265,17 +290,21 @@ public class CodeGenerator {
 
         let fn_decl = ctx.func_table.get(fn_name).getOrThrow()
         let func_ty = ctx.get_expr_ty(Call(e))
-        let word_sz = ty_inst_sz(func_ty)
+        let word_sz : ?InstructionSize = if (func_ty == void_type) {None} else {ty_inst_sz(func_ty)}
         let layout = ctx.get_layout(fn_decl).getOrThrow()
 
         let fg = StackCodeFragment()
-        fg.add_instruction([
-            stack_expand(UInt32(word_sz.length()))
-        ])
+        var rt_sz : UInt32 = 0
+        if (let Some(wsz) <- word_sz) {
+            fg.add_instruction([
+                stack_expand(UInt32(wsz.length()))
+            ])
+            rt_sz = UInt32(wsz.length())
+        }
 
         fg.append(generate_call(e.arg, label(fn_name), ret_sz: word_sz))
         fg.add_instruction([
-            stack_shrink(UInt32(layout.arg_size))
+            stack_shrink(UInt32(layout.arg_size) + rt_sz)
         ])
         return fg
     }
@@ -428,6 +457,7 @@ public class CodeGenerator {
 
     func generate(e: ReturnExpr) : StackCodeFragment {
         let fg = StackCodeFragment()
+        let layout = ctx.get_layout(cur_fn.getOrThrow()).getOrThrow()
         if (let Some(ret_expr) <- e.val) {
             fg.add_instruction([
                 load_frame_offset
@@ -438,6 +468,7 @@ public class CodeGenerator {
             ])
         }
         fg.add_instruction([
+            stack_shrink(layout.stack_size),
             ret
         ])
         fg
@@ -517,14 +548,14 @@ public class CodeGenerator {
         args.reverse()
         var total_sz : UInt64 = 0
         for (arg in args) {
-            fg.append(generate(arg))
+            fg.append(value_decay(arg))
             total_sz += ctx.get_expr_size(arg).getOrThrow()
         }
 
         if (let Some(sz) <- ret_sz) {
             fg.add_instruction([
                 load_stack_offset,
-                loadiw(UInt32(total_sz + word_length * sz.length())),
+                loadiw(UInt32(total_sz+sz.length())),
                 StackCode.sub(WordSz)
             ])
         } else {
@@ -534,6 +565,10 @@ public class CodeGenerator {
         }
 
         fg.add_instruction(call(func_addr))
+        
+        fg.add_instruction([
+            stack_shrink(UInt32(WordSz.length()))
+        ])
         return fg
     }
 

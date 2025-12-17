@@ -167,8 +167,8 @@ public class AnnotatedParser {
             let var_an = VarAnnotation()
             let vty = v.var_ty.getOrThrow()
             let vsz = vty.size
-            local_offset += Int32(vsz)
             var_an.adr = AddressNote.StackFrame(local_offset)
+            local_offset += Int32(vsz)
 
             ctx.var_annotations.add(cid, var_an)
             variable_table.add(v.var_name, v)
@@ -358,7 +358,7 @@ public class AnnotatedParser {
                     return (Binary(e), -1)
                 }
 
-                let ean = ExprAnnotation(lhs_ty)
+                let ean = ExprAnnotation(void_type)
                 ctx.expr_annotations.add(cid, ean)
 
             case Add | Sub =>

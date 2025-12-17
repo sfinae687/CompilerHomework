@@ -53,7 +53,7 @@ public class LayerdMap<K , V> where K <: Hashable & Equatable<K> {
 
 public func word_cast(u: Int32) : UInt32 {
     if (u < 0) {
-        return UInt32.Max - UInt32(-u)
+        return UInt32.Max - UInt32(-u) + 1
     } else {
         return UInt32(u)
     }
