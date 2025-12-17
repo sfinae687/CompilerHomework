@@ -58,7 +58,7 @@ public class AnnotatedParser {
         local_offset_stk.add(local_offset)
     }
     func pop_local() {
-        max_variable_area_size = max(max_variable_area_size, UInt64(local_offset)-word_length*3)
+        max_variable_area_size = max(max_variable_area_size, UInt64(local_offset)-UInt64(inital_local_offset))
         local_offset = local_offset_stk.remove().getOrThrow()
     }
 

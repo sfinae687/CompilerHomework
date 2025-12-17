@@ -1,0 +1,72 @@
+loadi 72
+loadi 101
+loadi 108
+loadi 108
+loadi 111
+loadi 0
+loadiw 0
+call Label::main
+main: 
+stack_expand 22
+load_frame_offset 
+loadiw 20
+addw 
+loadiw 0
+indirect_storew 
+load_frame_offset 
+loadiw 21
+addw 
+load_frame_offset 
+loadiw 20
+addw 
+loadiw 5
+addw 
+indirect_loadb 
+indirect_storeb 
+load_frame_offset 
+loadiw 25
+addw 
+loadiw 1
+indirect_storew 
+load_frame_offset 
+loadiw 26
+addw 
+loadi 2
+indirect_storeb 
+load_frame_offset 
+loadiw 30
+addw 
+load_frame_offset 
+loadiw 25
+addw 
+indirect_loadw 
+indirect_storew 
+load_frame_offset 
+loadiw 34
+addw 
+load_frame_offset 
+loadiw 25
+addw 
+indirect_loadw 
+load_frame_offset 
+loadiw 26
+addw 
+indirect_loadb 
+unsigned_expand 
+addw 
+indirect_storew 
+load_frame_offset 
+loadiw 38
+addw 
+load_frame_offset 
+loadiw 26
+addw 
+indirect_loadb 
+unsigned_expand 
+load_frame_offset 
+loadiw 30
+addw 
+indirect_loadw 
+addw 
+indirect_storew 
+panic 
