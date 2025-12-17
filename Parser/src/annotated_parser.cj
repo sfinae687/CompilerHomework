@@ -384,11 +384,27 @@ public class AnnotatedParser {
                         let ea = ExprAnnotation(res_ty)
                         ctx.expr_annotations.add(cid, ea)
                     } else {
-                        let ptr_ty = if (lhs_ty is PointerType) {
-                            lhs_ty
+                        let ptr_e : ExprStmt
+                        let int_e : ExprStmt
+                        let ptr_ty : PointerType
+                        if (lhs_ty is PointerType) {
+                            ptr_e = lhs
+                            int_e = rhs
+                            ptr_ty = (lhs_ty as PointerType).getOrThrow()
                         } else {
-                            rhs_ty
+                            ptr_e = rhs
+                            int_e = lhs
+                            ptr_ty = (rhs_ty as PointerType).getOrThrow()
                         }
+
+                        let ele_sz = ptr_ty.base_type.size
+                        let (nint_e, nint_id) = try_cast(int_e, int_type)
+                        let factor_expr = NumberLiteral(NumberLiteralExpr("${ele_sz}", Spce(-1, -1)))
+                        let (int_e2, int_id2) = annotate_expr(BinaryExpr(Mul, nint_e, factor_expr, Spce(-1, -1)))
+
+                        e.lhs = ptr_e
+                        e.rhs = int_e2
+
                         let ea = ExprAnnotation(ptr_ty)
                         ctx.expr_annotations.add(cid, ea)
                     }

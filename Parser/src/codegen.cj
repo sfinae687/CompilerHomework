@@ -63,11 +63,14 @@ public class CodeGenerator {
                         let gap = cur_off - global_off
                         fg.add_instruction(bounded_stack_expand(UInt32(gap)))
                     }
+                    fg.add_instruction([
+                        bounded_stack_expand(UInt32(vsz))
+                    ])
 
                     if (let Some(init_expr) <- vd.initial) {
                         fg.append(value_decay(init_expr))
                     }
-                    global_off += global_off
+                    global_off = cur_off + UInt32(vsz)
                 case StaticString(_, s) =>
                     if (cur_off > global_off) {
                         let gap = cur_off - global_off
