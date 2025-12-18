@@ -116,6 +116,7 @@ public class StmtBlock {
 public enum ExprCastType {
     | UnsignedEp
     | SignedEp
+    | Tr
     | ToSigned
     | ToUnsigned
 }
@@ -311,7 +312,7 @@ public class ForExpr {
 }
 
 public class WhileExpr {
-    public let cond : ExprStmt
+    public var cond : ExprStmt
     public let body : StmtBlock
     public let span : Spce
 

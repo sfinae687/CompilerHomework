@@ -66,6 +66,13 @@ public enum StackCode {
     | lt(InstructionSize)
     | le(InstructionSize)
 
+    // 有符号扩展
+
+    | sgt(InstructionSize)
+    | sge(InstructionSize)
+    | slt(InstructionSize)
+    | sle(InstructionSize)
+
     | and(InstructionSize)
     | or(InstructionSize)
     | not(InstructionSize)
@@ -138,6 +145,14 @@ public func instruction_name(i: StackCode) : String {
         case lt(WordSz) => "ltw"
         case le(ByteSz) => "leb"
         case le(WordSz) => "lew"
+        case sgt(ByteSz) => "sgtb"
+        case sgt(WordSz) => "sgtw"
+        case sge(ByteSz) => "sgeb"
+        case sge(WordSz) => "sgew"
+        case slt(ByteSz) => "sltb"
+        case slt(WordSz) => "sltw"
+        case sle(ByteSz) => "sleb"
+        case sle(WordSz) => "slew"
         case and(_) => "and"
         case or(_) => "or"
         case not(_) => "not"
@@ -193,6 +208,10 @@ public func instruction_text(i: StackCode) : String {
         case ge(_) => ""
         case lt(_) => ""
         case le(_) => ""
+        case sgt(_) => ""
+        case sge(_) => ""
+        case slt(_) => ""
+        case sle(_) => ""
         case and(_) => ""
         case or(_) => ""
         case not(_) => ""

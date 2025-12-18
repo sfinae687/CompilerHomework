@@ -35,8 +35,10 @@ public func process_file(fp: Array<Path>, stage: Int, final_file: String) : ?Sta
             let out_file = File(out_path, Write)
             let out_stm = StringWriter(out_file)
             for (tk in tks) {
-                out_stm.write(tk.toString())
+                out_stm.writeln(tk.toString())
             }
+            out_stm.flush()
+            out_file.close()
         }
     }
 
@@ -67,6 +69,7 @@ public func process_file(fp: Array<Path>, stage: Int, final_file: String) : ?Sta
             println("AST Output file : ${out_path}")
             let out_file = File(out_path, Write)
             dump_ast(ast, out_file)
+            out_file.close()
         }
     }
 
@@ -98,6 +101,7 @@ public func process_file(fp: Array<Path>, stage: Int, final_file: String) : ?Sta
             out_st.add(Func(s))
         }
         dump_ast(out_st, out_file, context: ctx)
+        out_file.close()
     }
 
     if (ps_gen > stage) {
@@ -115,6 +119,7 @@ public func process_file(fp: Array<Path>, stage: Int, final_file: String) : ?Sta
         }
         let out_file = File(out_path, Write)
         out_file.write(stk_code.toString().toArray())
+        out_file.close()
         return stk_code
     }
 

@@ -58,3 +58,11 @@ public func word_cast(u: Int32) : UInt32 {
         return UInt32(u)
     }
 }
+
+public func signed_word_cast(u: UInt32) : Int32 {
+    if (u > UInt32.Max / 2) {
+        return -Int32(UInt32.Max - u + 1)
+    } else {
+        return Int32(u)
+    }
+}

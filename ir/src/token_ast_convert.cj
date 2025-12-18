@@ -73,8 +73,8 @@ public func check_assignment_op_tok(tk: token_type) : ?token_type {
 }
 
 public let binary_experssion_layers = [
-    check_additive_op_tok,
     check_multiplicative_op_tok,
+    check_additive_op_tok,
     check_cmp_tok,
     check_logical_op_tok,
     check_logical_eq_tok,

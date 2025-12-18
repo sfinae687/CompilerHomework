@@ -25,7 +25,6 @@ public class Lexer {
             let ci = str.next()
 
             if (ch == r'\n') {
-                tokens.add(token(token_type.breakline, lin, col, "\\n"))
                 col = 0
                 lin++
             }
@@ -112,6 +111,9 @@ public class Lexer {
             match (ch) {
                 case '\"' | '\'' => 
                     expect_string()
+                case '\n' =>
+                    tokens.add(token(token_type.breakline, lin, col, "\\n"))
+                    next_char()
                 case ch where ch.isWhiteSpace() =>
                     next_char()
                 case ch where ch.isLetter() =>

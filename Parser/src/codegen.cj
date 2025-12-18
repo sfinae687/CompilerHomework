@@ -221,6 +221,7 @@ public class CodeGenerator {
         }
         let wors_sz = ty_inst_sz(ctx.get_expr_ty(Binary(e)))
         let chd_sz = ty_inst_sz(ctx.get_expr_ty(e.lhs))
+        let is_signed = is_signed(ctx.get_expr_ty(e.lhs))
         match (e.op) {
             case Add =>
                 fg.add_instruction([add(wors_sz)])
@@ -237,13 +238,33 @@ public class CodeGenerator {
             case NotEq =>
                 fg.add_instruction([neq(chd_sz)])
             case Gt =>
-                fg.add_instruction([StackCode.gt(chd_sz)])
+                if (is_signed) {
+                    fg.add_instruction([StackCode.sgt(chd_sz)])
+                } else {
+                    fg.add_instruction([StackCode.gt(chd_sz)])
+                }
             case Ge =>
-                fg.add_instruction([StackCode.ge(chd_sz)])
+                if (is_signed) {
+                    fg.add_instruction([StackCode.sge(chd_sz)])
+                } else {
+                    fg.add_instruction([StackCode.ge(chd_sz)])
+                }
             case Lt =>
-                fg.add_instruction([StackCode.lt(chd_sz)])
+                if (is_signed) {
+                    fg.add_instruction([StackCode.slt(chd_sz)])
+                } else {
+                    fg.add_instruction([StackCode.lt(chd_sz)])
+                }
             case Le =>
-                fg.add_instruction([StackCode.le(chd_sz)])
+                if (is_signed) {
+                    fg.add_instruction([StackCode.sle(chd_sz)])
+                } else {
+                    fg.add_instruction([StackCode.le(chd_sz)])
+                }
+            case LogicAnd =>
+                fg.add_instruction([and(wors_sz)])
+            case LogicOr =>
+                fg.add_instruction([or(wors_sz)])
             case _ =>
                 throw UnexeceptedType("Binary operator not implemented in codegen.")
         }
@@ -285,7 +306,7 @@ public class CodeGenerator {
         let fn_name = if (let Ref(v) <- e.name) {
             v.name
         } else {
-            throw UnexeceptedType("Function call expression's function name is not a reference.")
+            throw UnexeceptedType("Function calf expression's function name is not a reference.")
         }
 
         let fn_decl = ctx.func_table.get(fn_name).getOrThrow()
@@ -303,15 +324,17 @@ public class CodeGenerator {
         }
 
         fg.append(generate_call(e.arg, label(fn_name), ret_sz: word_sz))
-        fg.add_instruction([
-            stack_shrink(UInt32(layout.arg_size) + rt_sz)
-        ])
+        if (layout.arg_size > 0) {
+            fg.add_instruction([
+                stack_shrink(UInt32(layout.arg_size))
+            ])
+        }
         return fg
     }
 
     func generate(e: IndexExpr) : StackCodeFragment {
         let fg = StackCodeFragment()
-        fg.append(generate(e.be))
+        fg.append(value_decay(e.be))
         fg.append(value_decay(e.index))
         fg.add_instruction([
             add(WordSz)
@@ -460,7 +483,7 @@ public class CodeGenerator {
         let layout = ctx.get_layout(cur_fn.getOrThrow()).getOrThrow()
         if (let Some(ret_expr) <- e.val) {
             fg.add_instruction([
-                load_frame_offset
+                load(FrameOffset(0), WordSz)
             ])
             fg.append(value_decay(ret_expr))
             fg.add_instruction([
@@ -482,6 +505,10 @@ public class CodeGenerator {
                 fg.add_instruction([signed_expand])
             case UnsignedEp =>
                 fg.add_instruction([expand])
+            case Tr => 
+                fg.add_instruction([
+                    stack_shrink(3)
+                ])
             case ToSigned | ToUnsigned =>
                 // No operation needed
                 ()
@@ -565,7 +592,7 @@ public class CodeGenerator {
         }
 
         fg.add_instruction(call(func_addr))
-        
+
         fg.add_instruction([
             stack_shrink(UInt32(WordSz.length()))
         ])

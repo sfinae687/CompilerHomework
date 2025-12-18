@@ -132,6 +132,7 @@ func do_dump_ast(ty: ExprCastType, e: ExprStmt, f: ast_format_context) {
     let str = match (ty) {
         case UnsignedEp => "UnsignedEp"
         case SignedEp => "SignedEp"
+        case Tr => "Tr"
         case ToUnsigned => "ToUnsigned"
         case ToSigned => "ToSigned"
     }

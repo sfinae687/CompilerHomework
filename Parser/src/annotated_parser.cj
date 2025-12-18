@@ -358,6 +358,12 @@ public class AnnotatedParser {
                     return (Binary(e), -1)
                 }
 
+                let (nrhs, nrhid) = try_cast(rhs, lhs_ty)
+                if (nrhid == -1) {
+                    return (Binary(e), -1)
+                }
+                e.rhs = nrhs
+
                 let ean = ExprAnnotation(void_type)
                 ctx.expr_annotations.add(cid, ean)
 
@@ -623,6 +629,8 @@ public class AnnotatedParser {
         }
         let cond_an = ctx.expr_annotations.get(cond_id).getOrThrow()
         let cond_ty = cond_an.expr_type
+        let (ncond_nd, ncond_id) = try_cast(cond_nd, byte_type)
+        e.cond = ncond_nd
 
         if (! is_integer(cond_ty)) {
             panic_annotate("Condition expression in while statement must be of integer type.", e.span)
@@ -696,8 +704,13 @@ public class AnnotatedParser {
             ctx.expr_annotations.add(eid, new_an)
             return (e, eid)
         } else if (ety.size > to.size) {
-            panic_annotate("Cannot cast from larger type '${ety.id}' to smaller type '${to.id}'.", get_span(e))
-            return (e, -1)
+            // 截断
+            let cast_nd = Cast(Tr, e, Spce(-1, -1))
+            let cid = ctx.get_id()
+            get_span(cast_nd).node_id = cid
+            let ea = ExprAnnotation(to)
+            ctx.expr_annotations.add(cid, ea)
+            return (cast_nd, cid)
         }
 
         if (ety == to) {
