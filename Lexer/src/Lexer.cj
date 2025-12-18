@@ -91,8 +91,16 @@ public class Lexer {
                 case Some(t) =>
                     match (t) {
                         case comment(_) =>
-                            while (next_char() && ch != r'\n') {
-                                buffer.append(ch)
+                            if (ch == r'/') {
+                                while (next_char() && ch != r'\n') {
+                                    buffer.append(ch)
+                                }
+                            } else {
+                                var pch = ch
+                                while (next_char() && ! (pch == r'*' && ch == r'/')) {
+                                    buffer.append(ch)
+                                    pch = ch
+                                }
                             }
                             tokens.add(token(comment(buffer.toString()), lin, col-buffer.size, buffer.toString()))
                         case _ => 

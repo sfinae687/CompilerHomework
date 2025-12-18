@@ -105,6 +105,7 @@ public func check_sym1(str: String): Option<token_type> {
 public func check_sym2(str: String): Option<token_type> {
     match (str) {
         case "//" => token_type.comment(String())
+        case '/*' => token_type.comment(String())
         case "!=" => token_type.op_neq
         case "==" => token_type.op_leq
         case "&&" => token_type.land
