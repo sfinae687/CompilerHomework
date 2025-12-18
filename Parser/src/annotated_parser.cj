@@ -587,6 +587,7 @@ public class AnnotatedParser {
     func annotate_expr(e: ForExpr) : (ExprStmt, Int64) {
         let vd : VarDecl
         let ele_ty : TypeBase
+        annotate_expr(e.rg)
         if (let Ref(re) <- e.rg) {
             let name = re.name
             if (! variable_table.contains(name)) {
@@ -610,7 +611,7 @@ public class AnnotatedParser {
         // 为循环变量添加一个声明
         // 这里将其实现为指针类型，因为数组赋值在目前结构下难以实现
         // TODO 如果实现了数组赋值相关的内容，请更改这里
-        let nvd = VarDecl(e.var_name, None, false, e.span, var_ty: PointerType(ele_ty), is_param: false)
+        let nvd = VarDecl(e.var_name, None, false, Spce(e.span.lin, e.span.col), var_ty: PointerType(ele_ty), is_param: false)
         e.var_decl = nvd
         annotate_var(nvd)
 
@@ -619,7 +620,8 @@ public class AnnotatedParser {
         e.span.node_id = cid
         let ea = ExprAnnotation(void_type) // TODO 控制流表达式的分析
         ctx.expr_annotations.add(cid, ea)
-        ctx.expr_ref_table.add(cid, vd)
+        ctx.expr_ref_table.add(cid, nvd)
+        e.var_decl = nvd
         return (For(e), cid)
     }
     func annotate_expr(e: WhileExpr) : (ExprStmt, Int64) {

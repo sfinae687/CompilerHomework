@@ -337,6 +337,8 @@ public class CodeGenerator {
         fg.append(value_decay(e.be))
         fg.append(value_decay(e.index))
         fg.add_instruction([
+            loadiw(UInt32(ctx.get_expr_size(e.be).getOrThrow())),
+            mult(WordSz),
             add(WordSz)
         ])
         return fg
@@ -405,7 +407,7 @@ public class CodeGenerator {
 
     func generate(e: ForExpr) : StackCodeFragment {
         let fg = StackCodeFragment()
-        let rg_ty = if (let Some(r) <- (e.rg as RefExpr)) {
+        let rg_ty = if (let Ref(r) <- e.rg) {
             let r_ref = ctx.expr_ref_table.get(r.span.node_id).getOrThrow()
             let r_ty = r_ref.var_ty.getOrThrow()
             if (let Some(a) <- (r_ty as ArrayType)) {
@@ -426,32 +428,40 @@ public class CodeGenerator {
 
         // TODO 大坑啊，大坑。。。。。。。
 
+        // 初始化
         fg.append(get_address(e.var_decl.getOrThrow()))
         fg.append(generate(e.rg))
         fg.add_instruction([
             indirect_store(WordSz)
         ])
 
+        // 循环开始
         fg.add_instruction([
             label(start_label)
         ])
         fg.append(get_address(e.var_decl.getOrThrow()))
-
-        fg.append(generate(e.rg), lab: start_label)
-        fg.append(get_address(e.var_decl.getOrThrow()))
         fg.add_instruction([
-            StackCode.gt(WordSz),
+            indirect_load(WordSz)
+        ])
+        fg.append(generate(e.rg))
+        fg.add_instruction([
+            loadiw(UInt32(rg_sz)),
+            add(WordSz),
+            StackCode.lt(WordSz),
             brf(label(end_label))
         ])
 
         fg.append(generate(e.body))
 
         fg.append(get_address(e.var_decl.getOrThrow()))
+        fg.append(get_address(e.var_decl.getOrThrow()))
         fg.add_instruction([
+            indirect_load(WordSz),
             loadiw(UInt32(ele_sz)),
             add(WordSz),
             indirect_store(WordSz),
-            br(label(start_label))
+            br(label(start_label)),
+            label(end_label)
         ])
 
         return fg
@@ -521,6 +531,13 @@ public class CodeGenerator {
         let fg = generate(e)
         let ty = ctx.get_expr_ty(e)
         if (is_lvalue(e)) {
+            if (let Ref(r) <- e) {
+                let r_vd = ctx.expr_ref_table.get(r.span.node_id).getOrThrow()
+                let r_ty = r_vd.var_ty.getOrThrow()
+                if (let Some(a) <- (r_ty as ArrayType)) {
+                    return fg
+                }
+            }
             fg.add_instruction([
                 indirect_load(ty_inst_sz(ty))
             ])

@@ -1,0 +1,30 @@
+comment			1	 1	 // NikoNikoNi
+key_main		2	 1	 main
+paren_open		2	 5	 (
+paren_close		2	 6	 )
+brace_open		2	 8	 {
+[nl]			2	 9	 \n
+key_let			3	 5	 let
+identifier		3	 9	 name
+op_eq			3	 14	 =
+string_lit		3	 16	 "Wang Jinyang"
+[nl]			3	 30	 \n
+key_let			4	 5	 let
+identifier		4	 9	 some
+Unrecongnized		4	 13	 #
+op_eq			4	 15	 =
+number			4	 17	 114
+[nl]			4	 20	 \n
+key_let			5	 5	 let
+identifier		5	 9	 id
+op_eq			5	 12	 =
+number			5	 14	 2220232097
+Unrecongnized		5	 24	 $
+Unrecongnized		5	 25	 $
+[nl]			5	 26	 \n
+identifier		6	 5	 println
+paren_open		6	 12	 (
+string_lit		6	 13	 "Hello ${name} ${id}"
+paren_close		6	 34	 )
+[nl]			6	 35	 \n
+brace_close		7	 0	 }

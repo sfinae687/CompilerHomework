@@ -26,6 +26,22 @@ public func process_file(fp: Array<Path>, stage: Int, final_file: String) : ?Sta
         tokens.add(tks)
     }
 
+    var any_lex_error = false
+    for (i in 0..sz) {
+        let p = fp[i]
+        let tks = tokens[i]
+        for (tk in tks) {
+            if (let token_type.Unrecongnized <- tk.ty) {
+                println("Lexical error in file ${p.toString()}: Unrecognized token '${tk.lexeme}' at line ${tk.line}, column ${tk.column}")
+                any_lex_error = true
+            }
+        }
+    }
+
+    if (any_lex_error) {
+        return None
+    }
+
     if ((stage & ps_lex) != 0) {
         for (i in 0..sz) {
             let p = fp[i]
@@ -52,7 +68,7 @@ public func process_file(fp: Array<Path>, stage: Int, final_file: String) : ?Sta
         let tks = tokens[i]
         println("Parsing file: ${p}")
         let parser = Parser(tks, file_path: p.toString())
-        let ast = parser.expect_stmt_list()
+        let ast = parser.expect_unit()
         if (let Some(v) <- ast) {
             asts.add(v)
         } else {

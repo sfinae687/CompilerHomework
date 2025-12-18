@@ -8,6 +8,7 @@ public class Parser {
     let tokens: Array<token>
     let cur = ArrayStack<Int>()
     let file_prefix : String
+    var any_error = false
 
     public init(tokens: Array<token>, file_path!: String = "") {
         this.tokens = tokens
@@ -37,10 +38,48 @@ public class Parser {
         cur.remove()
     }
     func assert_fail(msg: String) {
+        error_report(msg)
+        fail_try()
+    }
+    func error_report(msg: String) {
+        any_error = true
         let ln = tk().line
         let col = tk().column
         println("parser error at ${file_prefix}:${ln}:${col}: ${msg}")
-        fail_try()
+    }
+
+    func seek_with_panic(msg: String, cb: ()-> Bool ) : Bool{
+        while (!cb()) {
+            error_report("Unexpected token: '${tk().lexeme}'.")
+            if (let EOF <- tk().ty) {
+                assert_fail(msg)
+                return false
+            }
+            advance()
+        }
+        return true
+    }
+
+    // Stmt 错误恢复
+    func sync_to_stmt() : Bool {
+        while (true) {
+            match (tk().ty) {
+                case key_var | key_const | key_let |
+                     key_func | key_main =>
+                     return true
+                case key_if | key_for | key_while | key_return =>
+                    return true
+                case identifier(_) | number(_) | string_lit(_) =>
+                    return true
+                case EOF =>
+                    return false
+                case brace_close | brace_open=>
+                    return false
+                case _ =>
+                    advance()
+            }
+        }
+        return false
     }
 
     func advance() {
@@ -62,11 +101,25 @@ public class Parser {
                 return None
             }
         }
+        if (any_error) {
+            return None
+        }
         lst
     }
 
     public func expect_stmt_block() : ?StmtBlock {
         let sp = tk_spce()
+
+        let s1 = seek_with_panic("expected '{' to start statement block") { =>
+            match (tk().ty) {
+                case brace_open => true
+                case EOF => false
+                case _ => false
+            }
+        }
+        if (!s1) {
+            sync_to_stmt()
+        }
 
         if (let brace_open <- tk().ty) {
             advance()
@@ -88,17 +141,20 @@ public class Parser {
             return None
         }
 
-
         return StmtBlock(body, sp)
     }
 
     public func expect_stmt_list() : ?ArrayList<Stmt> {
         let body = ArrayList<Stmt>()
-        while (let Some(v) <- expect_stmt()) {
-            body.add(v)
-        }
-        if (cur.isEmpty()) {
-            return None
+        while (true) {
+            let st = expect_stmt()
+            if (let Some(v) <- st) {
+                body.add(v)
+            } else {
+                if (!sync_to_stmt()) {
+                    break
+                }
+            }
         }
         body
     }

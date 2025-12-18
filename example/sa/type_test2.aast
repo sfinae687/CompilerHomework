@@ -1,0 +1,67 @@
+function {main :: Basic#void}
+	
+	begin body
+		VAR ANNOTATION :: ADDR {StackFrame Offset 16}
+		var {s1 :: Pointer#Basic#byte } =
+			EXPR :: Type {Pointer#Basic#byte}
+			EXPR :: ReferenceTo {.unnamed0}
+			STR `Hello`
+		VAR ANNOTATION :: ADDR {StackFrame Offset 20}
+		var {s3 :: Basic#byte } =
+			EXPR :: Type {Basic#byte}
+			BEGIN INDEX
+				EXPR :: Type {Pointer#Basic#byte}
+				EXPR :: ReferenceTo {s1}
+				REF{s1}
+				EXPR :: Type {Basic#int}
+				5
+			END INDEX
+		VAR ANNOTATION :: ADDR {StackFrame Offset 21}
+		var {v1 :: Basic#int } =
+			EXPR :: Type {Basic#int}
+			1
+		VAR ANNOTATION :: ADDR {StackFrame Offset 25}
+		var {v2 :: Basic#byte } =
+			EXPR :: Type {Basic#byte}
+			2
+		VAR ANNOTATION :: ADDR {StackFrame Offset 26}
+		var {v3 :: Basic#int } =
+			EXPR :: Type {Basic#int}
+			EXPR :: ReferenceTo {v1}
+			REF{v1}
+		VAR ANNOTATION :: ADDR {StackFrame Offset 30}
+		var {v4 :: Basic#int } =
+			EXPR :: Type {Basic#int}
+			BEGIN Add
+				EXPR :: Type {Basic#int}
+				EXPR :: ReferenceTo {v1}
+				REF{v1}
+				EXPR :: Type {Basic#int}
+				Cast UnsignedEp
+					EXPR :: Type {Basic#int}
+					Cast ToUnsigned
+						EXPR :: Type {Basic#byte}
+						EXPR :: ReferenceTo {v2}
+						REF{v2}
+					Case End
+				Case End
+			END
+		VAR ANNOTATION :: ADDR {StackFrame Offset 34}
+		var {v5 :: Basic#int } =
+			EXPR :: Type {Basic#int}
+			BEGIN Add
+				EXPR :: Type {Basic#int}
+				Cast UnsignedEp
+					EXPR :: Type {Basic#int}
+					Cast ToUnsigned
+						EXPR :: Type {Basic#byte}
+						EXPR :: ReferenceTo {v2}
+						REF{v2}
+					Case End
+				Case End
+				EXPR :: Type {Basic#int}
+				EXPR :: ReferenceTo {v3}
+				REF{v3}
+			END
+	end body
+end function

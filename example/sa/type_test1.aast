@@ -1,0 +1,70 @@
+function {foo :: Basic#int}
+	param {x :: Basic#int}
+	
+	begin body
+		EXPR :: Type {Basic#void}
+		RETURN
+			EXPR :: Type {Basic#int}
+			BEGIN Add
+				EXPR :: Type {Basic#int}
+				EXPR :: ReferenceTo {x}
+				REF{x}
+				EXPR :: Type {Basic#int}
+				1
+			END
+	end body
+end function
+function {main :: Basic#void}
+	
+	begin body
+		EXPR :: Type {Basic#int}
+		BEGIN call
+		FUNCTION REF
+			REF{foo}
+		END FUNCTION
+			begin argument
+				EXPR :: Type {Basic#int}
+				1
+			end argument
+
+		END call
+		VAR ANNOTATION :: ADDR {StackFrame Offset 16}
+		var {v3 :: Basic#byte }
+		VAR ANNOTATION :: ADDR {StackFrame Offset 17}
+		var {v1 :: Array@12#Basic#byte }
+		VAR ANNOTATION :: ADDR {StackFrame Offset 29}
+		var {v2 :: Pointer#Basic#byte }
+		VAR ANNOTATION :: ADDR {StackFrame Offset 33}
+		var {v4 :: Pointer#Array@12#Basic#byte }
+		VAR ANNOTATION :: ADDR {StackFrame Offset 37}
+		var {v5 :: Array@12#Pointer#Basic#byte }
+		VAR ANNOTATION :: ADDR {StackFrame Offset 85}
+		var {v6 :: Array@12#Pointer#Array@12#Pointer#Basic#int }
+		VAR ANNOTATION :: ADDR {StackFrame Offset 133}
+		var {v7 :: Pointer#Array@12#Pointer#Basic#int } =
+			EXPR :: Type {Pointer#Array@12#Pointer#Basic#int}
+			BEGIN INDEX
+				EXPR :: Type {Pointer#Pointer#Array@12#Pointer#Basic#int}
+				EXPR :: ReferenceTo {v6}
+				REF{v6}
+				EXPR :: Type {Basic#int}
+				10
+			END INDEX
+		VAR ANNOTATION :: ADDR {StackFrame Offset 137}
+		var {v8 :: Pointer#Array@12#Pointer#Basic#int } =
+			EXPR :: Type {Pointer#Array@12#Pointer#Basic#int}
+			BEGIN DEREF
+				EXPR :: Type {Pointer#Pointer#Array@12#Pointer#Basic#int}
+				EXPR :: ReferenceTo {v6}
+				REF{v6}
+			END
+		VAR ANNOTATION :: ADDR {StackFrame Offset 141}
+		var {v9 :: Pointer#Pointer#Array@12#Pointer#Basic#int } =
+			EXPR :: Type {Pointer#Pointer#Array@12#Pointer#Basic#int}
+			BEGIN ADDR OF
+				EXPR :: Type {Pointer#Array@12#Pointer#Basic#int}
+				EXPR :: ReferenceTo {v8}
+				REF{v8}
+			END
+	end body
+end function
