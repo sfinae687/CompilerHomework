@@ -11,8 +11,8 @@ public enum MemoryDescriptor <: ToString{
 
     public func toString() : String {
         match (this) {
-            case FrameOffset(off) => "$${off})"
-            case Address(addr) => "#(${addr})"
+            case FrameOffset(off) => "FrameOffset(${off})"
+            case Address(addr) => "#${addr}"
             // case Label(lab) => "Label::${lab}"
         }
     }
@@ -38,7 +38,7 @@ public enum instruction_address <: ToString{
 
     public func toString() : String {
         match (this) {
-            case address(addr) => "#(${addr})"
+            case address(addr) => "${addr}"
             case label(lab) => "Label::${lab}"
         }
     }
