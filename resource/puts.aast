@@ -1,0 +1,81 @@
+VAR ANNOTATION :: ADDR {Absolute Address 2}
+var {in_port :: Pointer#Basic#byte }
+VAR ANNOTATION :: ADDR {Absolute Address 6}
+var {out_port :: Pointer#Basic#byte } =
+	EXPR :: Type {Pointer#Basic#byte}
+	BEGIN Add
+		EXPR :: Type {Pointer#Basic#byte}
+		EXPR :: ReferenceTo {in_port}
+		REF{in_port}
+		EXPR :: Type {Basic#int}
+		BEGIN Mul
+			EXPR :: Type {Basic#int}
+			1
+			EXPR :: Type {Basic#int}
+			1
+		END
+	END
+function {puts :: Basic#void}
+	param {str :: Pointer#Basic#byte}
+	
+	begin body
+		EXPR :: Type {Basic#void}
+		BEGIN WHILE
+			EXPR :: Type {Basic#byte}
+			BEGIN NotEq
+				EXPR :: Type {Basic#int}
+				Cast UnsignedEp
+					EXPR :: Type {Basic#int}
+					Cast ToUnsigned
+						EXPR :: Type {Basic#byte}
+						BEGIN DEREF
+							EXPR :: Type {Pointer#Basic#byte}
+							EXPR :: ReferenceTo {str}
+							REF{str}
+						END
+					Case End
+				Case End
+				EXPR :: Type {Basic#int}
+				0
+			END
+			begin body
+				EXPR :: Type {Basic#byte}
+				BEGIN Assign
+					EXPR :: Type {Basic#byte}
+					BEGIN DEREF
+						EXPR :: Type {Pointer#Basic#byte}
+						EXPR :: ReferenceTo {out_port}
+						REF{out_port}
+					END
+					EXPR :: Type {Basic#byte}
+					BEGIN DEREF
+						EXPR :: Type {Pointer#Basic#byte}
+						EXPR :: ReferenceTo {str}
+						REF{str}
+					END
+				END
+				EXPR :: Type {Pointer#Basic#byte}
+				BEGIN Assign
+					EXPR :: Type {Pointer#Basic#byte}
+					EXPR :: ReferenceTo {str}
+					REF{str}
+					EXPR :: Type {Pointer#Basic#byte}
+					BEGIN Add
+						EXPR :: Type {Pointer#Basic#byte}
+						EXPR :: ReferenceTo {str}
+						REF{str}
+						EXPR :: Type {Basic#int}
+						BEGIN Mul
+							EXPR :: Type {Basic#int}
+							1
+							EXPR :: Type {Basic#int}
+							1
+						END
+					END
+				END
+			end body
+		END WHILE
+		EXPR :: Type {Basic#void}
+		RETURN
+	end body
+end function

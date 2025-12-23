@@ -1,0 +1,47 @@
+bounded_stack_expand 4
+bounded_stack_expand 4
+loadiw 2
+indirect_loadw 
+loadiw 1
+loadiw 1
+multw 
+addw 
+loadiw 0
+call Label::main
+halt 
+puts: 
+stack_expand 0
+L31: 
+load_frame_offset 
+loadiw 4294967291
+addw 
+indirect_loadw 
+indirect_loadb 
+unsigned_expand 
+loadiw 0
+neqb 
+brf Label::L32
+loadiw 6
+indirect_loadw 
+load_frame_offset 
+loadiw 4294967291
+addw 
+indirect_loadw 
+indirect_loadb 
+indirect_storeb 
+load_frame_offset 
+loadiw 4294967291
+addw 
+load_frame_offset 
+loadiw 4294967291
+addw 
+indirect_loadw 
+loadiw 1
+loadiw 1
+multw 
+addw 
+indirect_storew 
+br Label::L31
+L32: 
+ret 
+panic 

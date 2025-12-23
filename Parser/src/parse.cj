@@ -647,6 +647,9 @@ public class Parser {
                 case key_sbyte =>
                     advance()
                     stk.add(Base(sbyte_type))
+                case key_void =>
+                    advance()
+                    stk.add(Base(void_type))
                 
                 case star =>
                     advance()
